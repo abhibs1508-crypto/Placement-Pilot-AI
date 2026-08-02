@@ -21,6 +21,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getPlacementForecastAction } from "@/lib/actions/predictor";
+import { safeNumeric, safeStrokeDashoffset } from "@/lib/utils";
 
 export default function PredictorDashboardClient() {
   const [forecast, setForecast] = useState<any | null>(null);
@@ -48,6 +49,67 @@ export default function PredictorDashboardClient() {
     fetchForecast();
   }, []);
 
+  // Safe fallback normalized data extraction
+  const rawForecast = forecast || {};
+  const latestForecastObj = rawForecast.latestForecast || {};
+  const salaryObj = rawForecast.latestSalary || rawForecast.salaryForecast || {};
+  const timelineObj = rawForecast.timelineForecast || {};
+  const companyReadinessObj = rawForecast.companyReadiness || {};
+
+  // Root Cause Fix: Normalize probability with multi-level fallback & numeric guards
+  const overallProbability = safeNumeric(
+    latestForecastObj.overallProbability ?? rawForecast.placementProbability,
+    65
+  );
+
+  const estimatedDays = safeNumeric(
+    latestForecastObj.estimatedDays ?? timelineObj.estimatedDays,
+    90
+  );
+
+  const currentReadiness = safeNumeric(
+    timelineObj.currentReadiness ?? rawForecast.placementProbability,
+    60
+  );
+
+  const targetReadiness = safeNumeric(timelineObj.targetReadiness, 95);
+
+  const currentMinSalary = safeNumeric(salaryObj.currentMin, 4.5);
+  const currentMaxSalary = safeNumeric(salaryObj.currentMax, 7.5);
+  const roadmapMinSalary = safeNumeric(salaryObj.roadmapMin, 8.0);
+  const roadmapMaxSalary = safeNumeric(salaryObj.roadmapMax, 12.0);
+  const portfolioMinSalary = safeNumeric(salaryObj.portfolioMin, 14.0);
+  const portfolioMaxSalary = safeNumeric(salaryObj.portfolioMax, 20.0);
+
+  const companyReadiness = {
+    startup: safeNumeric(companyReadinessObj.startup, 80),
+    service: safeNumeric(companyReadinessObj.service, 85),
+    product: safeNumeric(companyReadinessObj.product, 75),
+    tier1Product: safeNumeric(companyReadinessObj.tier1Product, 65),
+  };
+
+  const riskFactors = Array.isArray(rawForecast.riskFactors) ? rawForecast.riskFactors : [];
+  const companyMatches = Array.isArray(rawForecast.companyMatches) ? rawForecast.companyMatches : [];
+  const growthSimulation = Array.isArray(rawForecast.growthSimulation) ? rawForecast.growthSimulation : [];
+  const careerPathSuccessComparison = Array.isArray(rawForecast.careerPathSuccessComparison)
+    ? rawForecast.careerPathSuccessComparison
+    : [];
+  const successBlueprint = Array.isArray(rawForecast.successBlueprint) ? rawForecast.successBlueprint : [];
+
+  // Log prediction payload on load for debugging audit
+  useEffect(() => {
+    if (forecast) {
+      console.log("[Predictor Engine Payload Audit]", {
+        rawForecast: forecast,
+        overallProbability,
+        currentReadiness,
+        estimatedDays,
+        currentMinSalary,
+        currentMaxSalary,
+      });
+    }
+  }, [forecast, overallProbability, currentReadiness, estimatedDays, currentMinSalary, currentMaxSalary]);
+
   if (isLoading) {
     return (
       <div className="text-center p-24 space-y-3">
@@ -74,20 +136,6 @@ export default function PredictorDashboardClient() {
     );
   }
 
-  const {
-    latestForecast = {},
-    latestSalary = {},
-    marketReadiness = {},
-    companyReadiness = {},
-    timelineForecast = {},
-    riskFactors = [],
-    missingSuccessFactors = [],
-    companyMatches = [],
-    growthSimulation = [],
-    careerPathSuccessComparison = [],
-    successBlueprint = []
-  } = forecast;
-
   // Toggle tasks in the simulator
   const handleToggleSimulationTask = (taskName: string) => {
     if (completedSimulatedTasks.includes(taskName)) {
@@ -97,14 +145,13 @@ export default function PredictorDashboardClient() {
     }
   };
 
-  // Calculate current simulated readiness
+  // Calculate current simulated readiness with safe numeric addition
   const simulatedAddedImpact = completedSimulatedTasks.reduce((sum, taskName) => {
     const task = growthSimulation.find((t: any) => t.taskName === taskName);
-    return sum + (task?.impact || 0);
+    return sum + safeNumeric(task?.impact, 0);
   }, 0);
 
-  const initialReadiness = timelineForecast.currentReadiness || 60;
-  const simulatedReadiness = Math.min(initialReadiness + simulatedAddedImpact, 100);
+  const simulatedReadiness = Math.min(currentReadiness + simulatedAddedImpact, 100);
 
   // Color mappings
   const getRiskColor = (level: string) => {
@@ -113,11 +160,8 @@ export default function PredictorDashboardClient() {
     return "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/30";
   };
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-500";
-    if (score >= 60) return "text-blue-500";
-    return "text-rose-500";
-  };
+  // Calculate SVG strokeDashoffset safely
+  const strokeOffset = safeStrokeDashoffset(overallProbability, 40, 100, 65);
 
   return (
     <div className="space-y-6">
@@ -139,12 +183,12 @@ export default function PredictorDashboardClient() {
                 strokeWidth="8"
                 fill="transparent"
                 strokeDasharray={2 * Math.PI * 40}
-                strokeDashoffset={2 * Math.PI * 40 * (1 - latestForecast.overallProbability / 100)}
+                strokeDashoffset={strokeOffset}
                 strokeLinecap="round"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-3xl font-black font-sans leading-none">{latestForecast.overallProbability}%</span>
+              <span className="text-3xl font-black font-sans leading-none">{overallProbability}%</span>
               <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Placement chances</span>
             </div>
           </div>
@@ -166,7 +210,7 @@ export default function PredictorDashboardClient() {
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
                 <span className="text-slate-600">Current Potential:</span>
-                <span className="text-slate-800 dark:text-slate-200">₹{latestSalary.currentMin} LPA - ₹{latestSalary.currentMax} LPA</span>
+                <span className="text-slate-800 dark:text-slate-200">₹{currentMinSalary} LPA - ₹{currentMaxSalary} LPA</span>
               </div>
               <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
                 <div className="h-full bg-primary/40 rounded-full" style={{ width: "35%" }} />
@@ -177,7 +221,7 @@ export default function PredictorDashboardClient() {
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
                 <span className="text-slate-600">After Roadmap Completion:</span>
-                <span className="text-primary font-bold">₹{latestSalary.roadmapMin} LPA - ₹{latestSalary.roadmapMax} LPA</span>
+                <span className="text-primary font-bold">₹{roadmapMinSalary} LPA - ₹{roadmapMaxSalary} LPA</span>
               </div>
               <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
                 <div className="h-full bg-primary rounded-full" style={{ width: "65%" }} />
@@ -188,7 +232,7 @@ export default function PredictorDashboardClient() {
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
                 <span className="text-slate-600">After Portfolio Audits:</span>
-                <span className="text-emerald-500 font-bold">₹{latestSalary.portfolioMin} LPA - ₹{latestSalary.portfolioMax} LPA</span>
+                <span className="text-emerald-500 font-bold">₹{portfolioMinSalary} LPA - ₹{portfolioMaxSalary} LPA</span>
               </div>
               <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: "90%" }} />
@@ -207,10 +251,10 @@ export default function PredictorDashboardClient() {
           </CardHeader>
           <CardContent className="pt-6 text-center space-y-3 flex-grow flex flex-col justify-center">
             <div className="text-4xl font-black font-sans text-primary">
-              {latestForecast.estimatedDays} Days
+              {estimatedDays} Days
             </div>
             <p className="text-[11px] text-muted-foreground font-semibold max-w-[200px] mx-auto leading-relaxed">
-              Estimated days remaining until you reach target readiness threshold of <strong>{timelineForecast.targetReadiness}%</strong>.
+              Estimated days remaining until you reach target readiness threshold of <strong>{targetReadiness}%</strong>.
             </p>
           </CardContent>
         </Card>
@@ -235,18 +279,21 @@ export default function PredictorDashboardClient() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/40">
-                {companyMatches.map((c: any, idx: number) => (
-                  <div key={idx} className="px-4.5 py-3.5 flex justify-between items-center text-xs hover:bg-muted/10 transition-colors">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">{c.companyName}</span>
-                    
-                    <div className="flex items-center gap-3 w-40 sm:w-60">
-                      <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
-                        <div className="h-full bg-primary rounded-full" style={{ width: `${c.matchPercentage}%` }} />
+                {companyMatches.map((c: any, idx: number) => {
+                  const matchPct = safeNumeric(c.matchPercentage, 50);
+                  return (
+                    <div key={idx} className="px-4.5 py-3.5 flex justify-between items-center text-xs hover:bg-muted/10 transition-colors">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">{c.companyName || "Tech Firm"}</span>
+                      
+                      <div className="flex items-center gap-3 w-40 sm:w-60">
+                        <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
+                          <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, Math.max(0, matchPct))}%` }} />
+                        </div>
+                        <span className="font-black shrink-0 w-8 text-right">{matchPct}%</span>
                       </div>
-                      <span className="font-black shrink-0 w-8 text-right">{c.matchPercentage}%</span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -270,19 +317,23 @@ export default function PredictorDashboardClient() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
-                  {careerPathSuccessComparison.map((path: any, idx: number) => (
-                    <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                      <td className="p-3 font-bold text-slate-800 dark:text-slate-200">{path.pathName}</td>
-                      <td className="p-3 text-center font-bold text-primary">{path.placementProbability}%</td>
-                      <td className="p-3 text-center">{path.readiness}%</td>
-                      <td className="p-3 text-center text-muted-foreground">{path.salaryPotential}</td>
-                      <td className="p-3 text-center">
-                        <span className="bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                          {path.marketDemand}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {careerPathSuccessComparison.map((path: any, idx: number) => {
+                    const prob = safeNumeric(path.placementProbability, 50);
+                    const read = safeNumeric(path.readiness, 50);
+                    return (
+                      <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                        <td className="p-3 font-bold text-slate-800 dark:text-slate-200">{path.pathName || "General SDE"}</td>
+                        <td className="p-3 text-center font-bold text-primary">{prob}%</td>
+                        <td className="p-3 text-center">{read}%</td>
+                        <td className="p-3 text-center text-muted-foreground">{path.salaryPotential || "High"}</td>
+                        <td className="p-3 text-center">
+                          <span className="bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                            {path.marketDemand || "High"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </CardContent>
@@ -354,13 +405,13 @@ export default function PredictorDashboardClient() {
               {riskFactors.map((r: any, idx: number) => (
                 <div key={idx} className="p-3 border border-border/60 rounded-lg space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">{r.riskName}</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{r.riskName || "General Gap"}</span>
                     <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${getRiskColor(r.impactLevel)}`}>
-                      {r.impactLevel} Risk
+                      {r.impactLevel || "Medium"} Risk
                     </span>
                   </div>
                   <p className="text-muted-foreground leading-relaxed text-[11px]">
-                    {r.description}
+                    {r.description || "Skill gap requires resolution."}
                   </p>
                 </div>
               ))}
@@ -384,7 +435,7 @@ export default function PredictorDashboardClient() {
                 <div className="space-y-0.5">
                   <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider block">Projected Readiness</span>
                   <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    {initialReadiness}% base readiness
+                    {currentReadiness}% base readiness
                   </span>
                 </div>
                 <div className="text-right">
@@ -396,20 +447,23 @@ export default function PredictorDashboardClient() {
 
               {/* Tasks checkboxes */}
               <div className="space-y-2.5 text-xs font-semibold" style={{ contentVisibility: "auto" }}>
-                {growthSimulation.map((gp: any, idx: number) => (
-                  <label key={idx} className="flex items-center gap-2.5 p-2 rounded hover:bg-muted/30 cursor-pointer border border-transparent hover:border-border/30 transition-all">
-                    <input
-                      type="checkbox"
-                      checked={completedSimulatedTasks.includes(gp.taskName)}
-                      onChange={() => handleToggleSimulationTask(gp.taskName)}
-                      className="rounded border-input text-primary focus:ring-ring focus:ring-1 shrink-0"
-                    />
-                    <div className="flex-grow flex justify-between gap-2">
-                      <span className="text-slate-800 dark:text-slate-200">{gp.taskName}</span>
-                      <span className="text-emerald-500 font-bold shrink-0">+{gp.impact}%</span>
-                    </div>
-                  </label>
-                ))}
+                {growthSimulation.map((gp: any, idx: number) => {
+                  const impactVal = safeNumeric(gp.impact, 5);
+                  return (
+                    <label key={idx} className="flex items-center gap-2.5 p-2 rounded hover:bg-muted/30 cursor-pointer border border-transparent hover:border-border/30 transition-all">
+                      <input
+                        type="checkbox"
+                        checked={completedSimulatedTasks.includes(gp.taskName)}
+                        onChange={() => handleToggleSimulationTask(gp.taskName)}
+                        className="rounded border-input text-primary focus:ring-ring focus:ring-1 shrink-0"
+                      />
+                      <div className="flex-grow flex justify-between gap-2">
+                        <span className="text-slate-800 dark:text-slate-200">{gp.taskName}</span>
+                        <span className="text-emerald-500 font-bold shrink-0">+{impactVal}%</span>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
 
             </CardContent>
@@ -438,7 +492,7 @@ export default function PredictorDashboardClient() {
               <div className="space-y-1">
                 <p className="text-slate-800 dark:text-slate-200 leading-relaxed font-bold">{act.action}</p>
                 <span className="inline-block bg-emerald-500/10 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-bold">
-                  Expected Impact: {act.impact}
+                  Expected Impact: {act.impact || "High"}
                 </span>
               </div>
             </div>

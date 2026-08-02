@@ -38,6 +38,7 @@ import {
   submitAnswerAction,
   finalizeSessionAction
 } from "@/lib/actions/interview";
+import { safeNumeric, safeStrokeDashoffset } from "@/lib/utils";
 
 // Safe JSON parser helpers
 const parseJsonArray = (val: any): string[] => {
@@ -965,7 +966,14 @@ export default function InterviewClient({
                       strokeWidth="7"
                       fill="transparent"
                       strokeDasharray={2 * Math.PI * 40}
-                      strokeDashoffset={2 * Math.PI * 40 * (1 - (getSecondaryAvg("technicalScore") + getSecondaryAvg("communicationScore") + getSecondaryAvg("confidenceScore")) / 300)}
+                      strokeDashoffset={safeStrokeDashoffset(
+                        (safeNumeric(getSecondaryAvg("technicalScore"), 0) +
+                          safeNumeric(getSecondaryAvg("communicationScore"), 0) +
+                          safeNumeric(getSecondaryAvg("confidenceScore"), 0)) / 3,
+                        40,
+                        100,
+                        0
+                      )}
                       strokeLinecap="round"
                     />
                   </svg>
@@ -1065,7 +1073,7 @@ export default function InterviewClient({
                       strokeWidth="8"
                       fill="transparent"
                       strokeDasharray={2 * Math.PI * 40}
-                      strokeDashoffset={2 * Math.PI * 40 * (1 - activeSession.overallScore / 100)}
+                      strokeDashoffset={safeStrokeDashoffset(activeSession?.overallScore, 40, 100, 0)}
                       strokeLinecap="round"
                     />
                   </svg>

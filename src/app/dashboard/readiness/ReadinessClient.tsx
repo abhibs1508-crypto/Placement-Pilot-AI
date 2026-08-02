@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { generateReadinessAction } from "@/lib/actions/readiness";
+import { safeNumeric, safeStrokeDashoffset } from "@/lib/utils";
 
 // Safe JSON array parser helper
 const parseJsonArray = (val: any): string[] => {
@@ -248,7 +249,7 @@ export default function ReadinessClient({
                           strokeWidth="8"
                           fill="transparent"
                           strokeDasharray={2 * Math.PI * 40}
-                          strokeDashoffset={2 * Math.PI * 40 * (1 - report.overallReadiness / 100)}
+                          strokeDashoffset={safeStrokeDashoffset(report?.overallReadiness, 40, 100, 0)}
                           strokeLinecap="round"
                         />
                       </svg>

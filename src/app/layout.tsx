@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,16 +8,17 @@ const inter = Inter({
   display: "swap",
 });
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "PlacementPilot AI | AI-Powered Placement Preparation Platform",
-  description: "Accelerate your career with AI-driven resume analysis, job matching, roadmaps, mock interviews, and readiness tracking.",
+  title: "PlacementPilot AI | Your Personal AI Career Operating System",
+  description: "Ultra-luxury AI career intelligence platform. Analyze resumes, discover career paths, prepare for interviews, build skill roadmaps, and reach your dream tech company.",
+  keywords: ["AI Career Operating System", "Resume Intelligence", "Skill Roadmaps", "Mock Interview AI", "Placement Readiness"],
 };
 
 export default function RootLayout({
@@ -28,9 +29,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${poppins.variable} h-full antialiased`}
+      className={`${inter.variable} ${manrope.variable} dark h-full antialiased selection:bg-[#38BDF8] selection:text-[#050816]`}
     >
-      <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
+      <body className="min-h-full flex flex-col font-sans bg-[#050816] text-[#F8FAFC]">
         {children}
       </body>
     </html>

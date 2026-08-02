@@ -17,6 +17,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { analyzeGithubAction } from "@/lib/actions/projectMentor";
+import { safeNumeric, safeStrokeDashoffset } from "@/lib/utils";
 
 const parseJsonArray = (val: any): string[] => {
   if (Array.isArray(val)) return val;
@@ -157,7 +158,7 @@ export default function GithubAuditClient({ initialProfile }: GithubAuditClientP
                       strokeWidth="8"
                       fill="transparent"
                       strokeDasharray={2 * Math.PI * 40}
-                      strokeDashoffset={2 * Math.PI * 40 * (1 - activeAnalysis.portfolioScore / 100)}
+                      strokeDashoffset={safeStrokeDashoffset(activeAnalysis?.portfolioScore, 40, 100, 0)}
                       strokeLinecap="round"
                     />
                   </svg>
