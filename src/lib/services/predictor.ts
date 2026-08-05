@@ -198,43 +198,49 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 4. Save to Database Cache inside transaction
-  await db.$transaction(async (tx) => {
-    await tx.placementForecast.deleteMany({ where: { userId } });
+  await db.$transaction(
+    async (tx) => {
+      await tx.placementForecast.deleteMany({ where: { userId } });
 
-    const pf = await tx.placementForecast.create({
-      data: {
-        userId,
-        overallProbability: Math.round(Number(result.placementProbability) || 50),
-        marketCompetitiveness: Math.round(Number(result.marketReadiness?.marketCompetitiveness) || 65),
-        recruiterAttraction: Math.round(Number(result.marketReadiness?.recruiterAttraction) || 70),
-        portfolioVisibility: Math.round(Number(result.marketReadiness?.portfolioVisibility) || 60),
-      },
-    });
-
-    if (result.companyMatches) {
-      await tx.companyForecast.createMany({
-        data: result.companyMatches.map((c: any) => ({
-          userId,
-          companyName: c.companyName || "Tech Firm",
-          matchPercentage: Math.round(Number(c.matchPercentage) || 50),
-        })),
-      });
-    }
-
-    if (result.salaryForecast) {
-      await tx.salaryForecast.create({
+      const pf = await tx.placementForecast.create({
         data: {
           userId,
-          currentMin: Math.round(Number(result.salaryForecast.currentMin) || 4.5),
-          currentMax: Math.round(Number(result.salaryForecast.currentMax) || 7.5),
-          roadmapMin: Math.round(Number(result.salaryForecast.roadmapMin) || 8.0),
-          roadmapMax: Math.round(Number(result.salaryForecast.roadmapMax) || 12.0),
-          portfolioMin: Math.round(Number(result.salaryForecast.portfolioMin) || 14.0),
-          portfolioMax: Math.round(Number(result.salaryForecast.portfolioMax) || 20.0),
+          overallProbability: Math.round(Number(result.placementProbability) || 50),
+          marketCompetitiveness: Math.round(Number(result.marketReadiness?.marketCompetitiveness) || 65),
+          recruiterAttraction: Math.round(Number(result.marketReadiness?.recruiterAttraction) || 70),
+          portfolioVisibility: Math.round(Number(result.marketReadiness?.portfolioVisibility) || 60),
         },
       });
+
+      if (result.companyMatches) {
+        await tx.companyForecast.createMany({
+          data: result.companyMatches.map((c: any) => ({
+            userId,
+            companyName: c.companyName || "Tech Firm",
+            matchPercentage: Math.round(Number(c.matchPercentage) || 50),
+          })),
+        });
+      }
+
+      if (result.salaryForecast) {
+        await tx.salaryForecast.create({
+          data: {
+            userId,
+            currentMin: Math.round(Number(result.salaryForecast.currentMin) || 4.5),
+            currentMax: Math.round(Number(result.salaryForecast.currentMax) || 7.5),
+            roadmapMin: Math.round(Number(result.salaryForecast.roadmapMin) || 8.0),
+            roadmapMax: Math.round(Number(result.salaryForecast.roadmapMax) || 12.0),
+            portfolioMin: Math.round(Number(result.salaryForecast.portfolioMin) || 14.0),
+            portfolioMax: Math.round(Number(result.salaryForecast.portfolioMax) || 20.0),
+          },
+        });
+      }
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
     }
-  });
+  );
 
   return result;
 }

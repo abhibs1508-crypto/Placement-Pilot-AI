@@ -112,31 +112,37 @@ export async function updateProfileData(input: ProfileInput) {
     } = parsed.data;
 
     // Run updates as a single transaction
-    await db.$transaction([
-      db.user.update({
-        where: { id: userId },
-        data: { name },
-      }),
-      db.profile.update({
-        where: { userId: userId },
-        data: {
-          phoneNumber: phoneNumber || null,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-          gender: gender || null,
-          avatarUrl: avatarUrl || null,
-          bio: bio || null,
-          collegeName: collegeName || null,
-          degree: degree || null,
-          stream: stream || null,
-          graduationYear: graduationYear || null,
-          cgpa: cgpa || null,
-          targetRole: targetRole || null,
-          linkedinUrl: linkedinUrl || null,
-          githubUrl: githubUrl || null,
-          portfolioUrl: portfolioUrl || null,
-        },
-      }),
-    ]);
+    await db.$transaction(
+      [
+        db.user.update({
+          where: { id: userId },
+          data: { name },
+        }),
+        db.profile.update({
+          where: { userId: userId },
+          data: {
+            phoneNumber: phoneNumber || null,
+            dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+            gender: gender || null,
+            avatarUrl: avatarUrl || null,
+            bio: bio || null,
+            collegeName: collegeName || null,
+            degree: degree || null,
+            stream: stream || null,
+            graduationYear: graduationYear || null,
+            cgpa: cgpa || null,
+            targetRole: targetRole || null,
+            linkedinUrl: linkedinUrl || null,
+            githubUrl: githubUrl || null,
+            portfolioUrl: portfolioUrl || null,
+          },
+        }),
+      ],
+      {
+        maxWait: 10000,
+        timeout: 60000,
+      }
+    );
 
     // Log profile update activity
     await logActivity(userId, ActivityType.PROFILE_UPDATED, "Profile information updated.");

@@ -153,31 +153,37 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 3. Save recommendations inside database transaction
-  await db.$transaction(async (tx) => {
-    // Delete previous recommendations for this user & resume first to keep fresh
-    await tx.projectRecommendation.deleteMany({
-      where: { userId, resumeId },
-    });
-
-    for (const p of projectList) {
-      await tx.projectRecommendation.create({
-        data: {
-          userId,
-          resumeId,
-          projectName: p.projectName,
-          difficulty: p.difficulty,
-          priority: p.priority,
-          priorityReason: p.priorityReason,
-          estimatedDays: Math.round(Number(p.estimatedDays) || 10),
-          skills: p.skills || [],
-          features: p.features || [],
-          architecture: p.architecture || [],
-          resumeImpact: Math.round(Number(p.resumeImpact) || 70),
-          placementValue: Math.round(Number(p.placementValue) || 70),
-        },
+  await db.$transaction(
+    async (tx) => {
+      // Delete previous recommendations for this user & resume first to keep fresh
+      await tx.projectRecommendation.deleteMany({
+        where: { userId, resumeId },
       });
+
+      for (const p of projectList) {
+        await tx.projectRecommendation.create({
+          data: {
+            userId,
+            resumeId,
+            projectName: p.projectName,
+            difficulty: p.difficulty,
+            priority: p.priority,
+            priorityReason: p.priorityReason,
+            estimatedDays: Math.round(Number(p.estimatedDays) || 10),
+            skills: p.skills || [],
+            features: p.features || [],
+            architecture: p.architecture || [],
+            resumeImpact: Math.round(Number(p.resumeImpact) || 70),
+            placementValue: Math.round(Number(p.placementValue) || 70),
+          },
+        });
+      }
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
     }
-  });
+  );
 
   return getProjectRecommendations(userId, resumeId);
 }
@@ -363,49 +369,55 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 3. Save Profile & Analysis in DB
-  const githubProfile = await db.$transaction(async (tx) => {
-    // Check or upsert profile
-    const p = await tx.githubProfile.upsert({
-      where: { userId },
-      update: {
-        username,
-        bio: result.bio || "Active developer",
-        publicRepos: Math.round(Number(result.publicRepos) || 10),
-        followers: Math.round(Number(result.followers) || 5),
-      },
-      create: {
-        userId,
-        username,
-        bio: result.bio || "Active developer",
-        publicRepos: Math.round(Number(result.publicRepos) || 10),
-        followers: Math.round(Number(result.followers) || 5),
-      },
-    });
+  const githubProfile = await db.$transaction(
+    async (tx) => {
+      // Check or upsert profile
+      const p = await tx.githubProfile.upsert({
+        where: { userId },
+        update: {
+          username,
+          bio: result.bio || "Active developer",
+          publicRepos: Math.round(Number(result.publicRepos) || 10),
+          followers: Math.round(Number(result.followers) || 5),
+        },
+        create: {
+          userId,
+          username,
+          bio: result.bio || "Active developer",
+          publicRepos: Math.round(Number(result.publicRepos) || 10),
+          followers: Math.round(Number(result.followers) || 5),
+        },
+      });
 
-    // Delete old analyses first
-    await tx.githubAnalysis.deleteMany({
-      where: { userId },
-    });
+      // Delete old analyses first
+      await tx.githubAnalysis.deleteMany({
+        where: { userId },
+      });
 
-    // Add new analysis
-    await tx.githubAnalysis.create({
-      data: {
-        userId,
-        profileId: p.id,
-        portfolioScore: Math.min(Math.max(Math.round(Number(result.portfolioScore) || 50), 0), 100),
-        technologyCoverage: result.technologyCoverage || [],
-        readmeQuality: result.readmeQuality || "Average documentation quality",
-        strengths: result.strengths || [],
-        weaknesses: result.weaknesses || [],
-        recommendations: result.recommendations || [],
-      },
-    });
+      // Add new analysis
+      await tx.githubAnalysis.create({
+        data: {
+          userId,
+          profileId: p.id,
+          portfolioScore: Math.min(Math.max(Math.round(Number(result.portfolioScore) || 50), 0), 100),
+          technologyCoverage: result.technologyCoverage || [],
+          readmeQuality: result.readmeQuality || "Average documentation quality",
+          strengths: result.strengths || [],
+          weaknesses: result.weaknesses || [],
+          recommendations: result.recommendations || [],
+        },
+      });
 
-    return tx.githubProfile.findUnique({
-      where: { userId },
-      include: { analyses: true },
-    });
-  });
+      return tx.githubProfile.findUnique({
+        where: { userId },
+        include: { analyses: true },
+      });
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
+    }
+  );
 
   return githubProfile;
 }

@@ -142,34 +142,40 @@ JSON Response Schema (Strictly follow this structure):
   });
 
   // 5. Database operations inside transaction to save CareerRecommendations and update ResumeAnalysis with recommendedJobs
-  await db.$transaction(async (tx) => {
-    // Delete existing career recommendations if any (overwrite)
-    await tx.careerRecommendation.deleteMany({
-      where: { resumeId },
-    });
+  await db.$transaction(
+    async (tx) => {
+      // Delete existing career recommendations if any (overwrite)
+      await tx.careerRecommendation.deleteMany({
+        where: { resumeId },
+      });
 
-    // Create the new CareerRecommendations
-    for (const d of validatedDomains) {
-      await tx.careerRecommendation.create({
+      // Create the new CareerRecommendations
+      for (const d of validatedDomains) {
+        await tx.careerRecommendation.create({
+          data: {
+            resumeId,
+            domain: d.domain,
+            readinessScore: d.readinessScore,
+            strengths: d.strengths,
+            missingSkills: d.missingSkills,
+            suggestions: d.suggestions,
+          },
+        });
+      }
+
+      // Update ResumeAnalysis with the recommendedJobs Json column
+      await tx.resumeAnalysis.updateMany({
+        where: { resumeId },
         data: {
-          resumeId,
-          domain: d.domain,
-          readinessScore: d.readinessScore,
-          strengths: d.strengths,
-          missingSkills: d.missingSkills,
-          suggestions: d.suggestions,
+          recommendedJobs: validatedRecommendedJobs as any,
         },
       });
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
     }
-
-    // Update ResumeAnalysis with the recommendedJobs Json column
-    await tx.resumeAnalysis.updateMany({
-      where: { resumeId },
-      data: {
-        recommendedJobs: validatedRecommendedJobs as any,
-      },
-    });
-  });
+  );
 
   // 6. Log Activity
   await logActivity(

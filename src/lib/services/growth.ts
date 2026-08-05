@@ -236,51 +236,57 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 3. Save snapshot predictions and reports in DB in a transaction
-  const savedData = await db.$transaction(async (tx) => {
-    // Delete previous prediction histories
-    await tx.predictionHistory.deleteMany({ where: { userId } });
-    const p = await tx.predictionHistory.create({
-      data: {
-        userId,
-        startupReadiness: Math.round(Number(result.predictions.startupReadiness) || 50),
-        serviceReadiness: Math.round(Number(result.predictions.serviceReadiness) || 50),
-        productReadiness: Math.round(Number(result.predictions.productReadiness) || 50),
-        enterpriseReadiness: Math.round(Number(result.predictions.enterpriseReadiness) || 50),
-        tier1Readiness: Math.round(Number(result.predictions.tier1Readiness) || 50),
-        expectedReadiness: Math.round(Number(result.predictions.expectedReadiness) || 75),
-        estimatedDays: Math.round(Number(result.predictions.estimatedDays) || 30),
-      },
-    });
+  const savedData = await db.$transaction(
+    async (tx) => {
+      // Delete previous prediction histories
+      await tx.predictionHistory.deleteMany({ where: { userId } });
+      const p = await tx.predictionHistory.create({
+        data: {
+          userId,
+          startupReadiness: Math.round(Number(result.predictions.startupReadiness) || 50),
+          serviceReadiness: Math.round(Number(result.predictions.serviceReadiness) || 50),
+          productReadiness: Math.round(Number(result.predictions.productReadiness) || 50),
+          enterpriseReadiness: Math.round(Number(result.predictions.enterpriseReadiness) || 50),
+          tier1Readiness: Math.round(Number(result.predictions.tier1Readiness) || 50),
+          expectedReadiness: Math.round(Number(result.predictions.expectedReadiness) || 75),
+          estimatedDays: Math.round(Number(result.predictions.estimatedDays) || 30),
+        },
+      });
 
-    // Delete previous reports
-    await tx.careerReport.deleteMany({ where: { userId } });
-    const r = await tx.careerReport.create({
-      data: {
-        userId,
-        achievements: result.weeklyReport.achievements || [],
-        milestones: result.weeklyReport.completedMilestones || [],
-        skills: result.weeklyReport.improvedSkills || [],
-        goals: result.weeklyReport.upcomingGoals || [],
-        summary: result.weeklyReport.summaryText || "",
-      },
-    });
+      // Delete previous reports
+      await tx.careerReport.deleteMany({ where: { userId } });
+      const r = await tx.careerReport.create({
+        data: {
+          userId,
+          achievements: result.weeklyReport.achievements || [],
+          milestones: result.weeklyReport.completedMilestones || [],
+          skills: result.weeklyReport.improvedSkills || [],
+          goals: result.weeklyReport.upcomingGoals || [],
+          summary: result.weeklyReport.summaryText || "",
+        },
+      });
 
-    // Delete previous benchmarks
-    await tx.benchmarkScore.deleteMany({ where: { userId } });
-    const b = await tx.benchmarkScore.create({
-      data: {
-        userId,
-        percentile: Math.round(Number(result.benchmarks.percentile) || 50),
-        targetDomain: targetRole,
-        avgScore: Math.round(Number(result.benchmarks.avgScore) || 50),
-        top50Score: Math.round(Number(result.benchmarks.top50Score) || 50),
-        top25Score: Math.round(Number(result.benchmarks.top25Score) || 50),
-        top10Score: Math.round(Number(result.benchmarks.top10Score) || 50),
-      },
-    });
+      // Delete previous benchmarks
+      await tx.benchmarkScore.deleteMany({ where: { userId } });
+      const b = await tx.benchmarkScore.create({
+        data: {
+          userId,
+          percentile: Math.round(Number(result.benchmarks.percentile) || 50),
+          targetDomain: targetRole,
+          avgScore: Math.round(Number(result.benchmarks.avgScore) || 50),
+          top50Score: Math.round(Number(result.benchmarks.top50Score) || 50),
+          top25Score: Math.round(Number(result.benchmarks.top25Score) || 50),
+          top10Score: Math.round(Number(result.benchmarks.top10Score) || 50),
+        },
+      });
 
-    return { p, r, b };
-  });
+      return { p, r, b };
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
+    }
+  );
 
   // Calculate weakness heatmap scores (0-100) based on readiness/skills
   const skillsHeatmap = [

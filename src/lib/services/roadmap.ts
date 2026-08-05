@@ -231,46 +231,52 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 3. Insert Database transaction
-  const newRoadmap = await db.$transaction(async (tx) => {
-    // A. Create Roadmap
-    const r = await tx.roadmap.create({
-      data: {
-        userId,
-        resumeId,
-        targetCareer: targetGoal,
-        selectedPath,
-        currentReadiness: currentReadinessVal,
-        targetReadiness: Math.max(currentReadinessVal + 15, 95),
-      },
-    });
-
-    // B. Create Milestones and initialize progress records
-    for (let i = 0; i < roadmapData.milestones.length; i++) {
-      const mInput = roadmapData.milestones[i];
-      const milestone = await tx.roadmapMilestone.create({
+  const newRoadmap = await db.$transaction(
+    async (tx) => {
+      // A. Create Roadmap
+      const r = await tx.roadmap.create({
         data: {
-          roadmapId: r.id,
-          title: mInput.title,
-          description: mInput.description,
-          difficulty: mInput.difficulty,
-          estimatedDays: Number(mInput.estimatedDays) || 7,
-          resources: mInput.resources as any,
-          projects: mInput.projects as any,
-          order: i + 1,
+          userId,
+          resumeId,
+          targetCareer: targetGoal,
+          selectedPath,
+          currentReadiness: currentReadinessVal,
+          targetReadiness: Math.max(currentReadinessVal + 15, 95),
         },
       });
 
-      await tx.roadmapProgress.create({
-        data: {
-          roadmapId: r.id,
-          milestoneId: milestone.id,
-          completed: false,
-        },
-      });
+      // B. Create Milestones and initialize progress records
+      for (let i = 0; i < roadmapData.milestones.length; i++) {
+        const mInput = roadmapData.milestones[i];
+        const milestone = await tx.roadmapMilestone.create({
+          data: {
+            roadmapId: r.id,
+            title: mInput.title,
+            description: mInput.description,
+            difficulty: mInput.difficulty,
+            estimatedDays: Number(mInput.estimatedDays) || 7,
+            resources: mInput.resources as any,
+            projects: mInput.projects as any,
+            order: i + 1,
+          },
+        });
+
+        await tx.roadmapProgress.create({
+          data: {
+            roadmapId: r.id,
+            milestoneId: milestone.id,
+            completed: false,
+          },
+        });
+      }
+
+      return r;
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
     }
-
-    return r;
-  });
+  );
 
   // 4. Log activity
   await logActivity(

@@ -225,20 +225,26 @@ Return valid raw JSON only:
   }
 
   // Save Dream Company in DB transaction
-  const dream = await db.$transaction(async (tx) => {
-    await tx.dreamCompany.deleteMany({ where: { userId, companyName } });
-    const d = await tx.dreamCompany.create({
-      data: {
-        userId,
-        companyName,
-        targetRole: result.targetRole || `${companyName} Engineer`,
-        readinessScore: Math.round(Number(result.currentReadinessScore) || 50),
-        estimatedDays: Math.round(Number(result.estimatedDays) || 60),
-        status: "TARGETING",
-      },
-    });
-    return d;
-  });
+  const dream = await db.$transaction(
+    async (tx) => {
+      await tx.dreamCompany.deleteMany({ where: { userId, companyName } });
+      const d = await tx.dreamCompany.create({
+        data: {
+          userId,
+          companyName,
+          targetRole: result.targetRole || `${companyName} Engineer`,
+          readinessScore: Math.round(Number(result.currentReadinessScore) || 50),
+          estimatedDays: Math.round(Number(result.estimatedDays) || 60),
+          status: "TARGETING",
+        },
+      });
+      return d;
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
+    }
+  );
 
   return { dream, result };
 }

@@ -119,27 +119,33 @@ JSON Response Schema (Strictly follow this structure):
   }
 
   // 3. Create Session and first Question
-  const session = await db.$transaction(async (tx) => {
-    const s = await tx.interviewSession.create({
-      data: {
-        userId,
-        resumeId,
-        targetRole,
-        interviewType,
-        interviewMode,
-      },
-    });
+  const session = await db.$transaction(
+    async (tx) => {
+      const s = await tx.interviewSession.create({
+        data: {
+          userId,
+          resumeId,
+          targetRole,
+          interviewType,
+          interviewMode,
+        },
+      });
 
-    await tx.interviewQuestion.create({
-      data: {
-        sessionId: s.id,
-        question: parsed.question,
-        order: 1,
-      },
-    });
+      await tx.interviewQuestion.create({
+        data: {
+          sessionId: s.id,
+          question: parsed.question,
+          order: 1,
+        },
+      });
 
-    return s;
-  });
+      return s;
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
+    }
+  );
 
   return session;
 }
@@ -299,34 +305,40 @@ JSON Response Schema (Strictly follow this structure):
   };
 
   // 3. Update active question and save next question in transaction
-  const resultData = await db.$transaction(async (tx) => {
-    // A. Update current question answer & feedback
-    await tx.interviewQuestion.update({
-      where: { id: questionId },
-      data: {
-        userAnswer: evalResult.originalAnswerTranslated || userAnswer,
-        userAnswerOriginal: userAnswer,
-        userAnswerTranslated: evalResult.originalAnswerTranslated || userAnswer,
-        userLanguage: userLanguage,
-        aiFeedback: aiFeedbackJson as any,
-        score,
-      },
-    });
-
-    let nextQuestionRecord = null;
-    // B. Create next question if not finalized
-    if (!isFinalQuestion && evalResult.nextQuestion !== "COMPLETED") {
-      nextQuestionRecord = await tx.interviewQuestion.create({
+  const resultData = await db.$transaction(
+    async (tx) => {
+      // A. Update current question answer & feedback
+      await tx.interviewQuestion.update({
+        where: { id: questionId },
         data: {
-          sessionId,
-          question: evalResult.nextQuestion,
-          order: orderIndex + 1,
+          userAnswer: evalResult.originalAnswerTranslated || userAnswer,
+          userAnswerOriginal: userAnswer,
+          userAnswerTranslated: evalResult.originalAnswerTranslated || userAnswer,
+          userLanguage: userLanguage,
+          aiFeedback: aiFeedbackJson as any,
+          score,
         },
       });
-    }
 
-    return { nextQuestionRecord };
-  });
+      let nextQuestionRecord = null;
+      // B. Create next question if not finalized
+      if (!isFinalQuestion && evalResult.nextQuestion !== "COMPLETED") {
+        nextQuestionRecord = await tx.interviewQuestion.create({
+          data: {
+            sessionId,
+            question: evalResult.nextQuestion,
+            order: orderIndex + 1,
+          },
+        });
+      }
+
+      return { nextQuestionRecord };
+    },
+    {
+      maxWait: 10000,
+      timeout: 60000,
+    }
+  );
 
   return {
     evaluation: aiFeedbackJson,
