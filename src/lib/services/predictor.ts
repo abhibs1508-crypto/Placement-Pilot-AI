@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
+import { AI_CONFIG } from "@/config/ai";
 import { buildCareerSnapshot } from "@/lib/services/careerSnapshot";
 
 export async function getPlacementForecast(userId: string, forceRefresh = false) {
@@ -176,25 +177,14 @@ JSON Response Schema (Strictly follow this structure):
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.3-70b-versatile",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "PlacementPredictor",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Placement Predictor Service] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to compile placement forecast parameters. Please try again.");
+  const result = safeJsonParse(responseText, "Placement Predictor Service");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // 4. Save to Database Cache inside transaction

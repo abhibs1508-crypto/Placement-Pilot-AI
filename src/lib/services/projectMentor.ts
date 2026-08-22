@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { logActivity } from "./activity";
 
 export async function getProjectRecommendations(userId: string, resumeId: string) {
@@ -131,20 +131,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let parsed: { projects: ProjectOutput[] };
-  try {
-    parsed = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Project Mentor Recommendation] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to parse project suggestions from AI. Please try again.");
+  const parsed = safeJsonParse(responseText, "Project Mentor Service (Recommendation)");
+  if (parsed && parsed.success === false && parsed.error === "AI_RESPONSE_PARSE_FAILED") {
+    return parsed;
   }
 
   const projectList = parsed.projects || [];
@@ -232,29 +221,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let evalResult: {
-    portfolioScore: number;
-    architectureScore: number;
-    industryRelevance: number;
-    resumeImpact: number;
-    strengths: string[];
-    weaknesses: string[];
-    recommendations: string[];
-  };
-
-  try {
-    evalResult = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Project Review] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to generate project evaluation report. Please try again.");
+  const evalResult = safeJsonParse(responseText, "Project Mentor Service (Review)");
+  if (evalResult && evalResult.success === false && evalResult.error === "AI_RESPONSE_PARSE_FAILED") {
+    return evalResult;
   }
 
   // 2. Save Review in DB
@@ -341,31 +310,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: {
-    bio: string;
-    publicRepos: number;
-    followers: number;
-    portfolioScore: number;
-    technologyCoverage: string[];
-    readmeQuality: string;
-    strengths: string[];
-    weaknesses: string[];
-    recommendations: string[];
-  };
-
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[GitHub Analyzer] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to analyze GitHub profile. Please try again.");
+  const result = safeJsonParse(responseText, "Project Mentor Service (Github)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // 3. Save Profile & Analysis in DB

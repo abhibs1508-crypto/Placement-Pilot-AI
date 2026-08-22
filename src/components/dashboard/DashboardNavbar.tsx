@@ -15,6 +15,8 @@ import {
   Zap,
   Menu
 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 interface DashboardNavbarProps {
   onOpenCommandPalette: () => void;
@@ -24,6 +26,7 @@ interface DashboardNavbarProps {
 export function DashboardNavbar({ onOpenCommandPalette, onToggleSidebarMobile }: DashboardNavbarProps) {
   const pathname = usePathname();
   const [showNotifications, setShowNotifications] = useState(false);
+  const { dbUser } = useAuth();
 
   const notifications = [
     { id: 1, title: "System Design Risk Alert", desc: "Distributed Cache topic requires practice for Google SDE round.", time: "10m ago", icon: AlertTriangle, color: "text-amber-400" },
@@ -126,10 +129,39 @@ export function DashboardNavbar({ onOpenCommandPalette, onToggleSidebarMobile }:
           </AnimatePresence>
         </div>
 
-        {/* Candidate Avatar */}
-        <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/20 border border-[#38BDF8]/30 flex items-center justify-center font-extrabold text-xs text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.2)]">
-          <User className="w-4 h-4 text-[#38BDF8]" />
-        </div>
+        {/* Candidate Avatar & Profile details */}
+        {dbUser ? (
+          <div className="flex items-center gap-3">
+            {/* User Name */}
+            <span className="hidden sm:inline-block text-xs font-semibold text-slate-300">
+              {dbUser.fullName || dbUser.email}
+            </span>
+
+            {/* Profile Image / Avatar */}
+            <div className="relative group">
+              {dbUser.avatar ? (
+                <img
+                  src={dbUser.avatar}
+                  alt={dbUser.fullName || "User Avatar"}
+                  className="w-9 h-9 rounded-xl border border-white/20 shadow-md object-cover cursor-pointer"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/20 border border-[#38BDF8]/30 flex items-center justify-center font-extrabold text-xs text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.2)] cursor-pointer">
+                  <User className="w-4 h-4 text-[#38BDF8]" />
+                </div>
+              )}
+
+              {/* Hover Dropdown for Logout */}
+              <div className="absolute right-0 mt-2 w-36 rounded-xl border border-white/10 bg-[#0B1120] p-1 shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all z-50">
+                <LogoutButton />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/20 border border-[#38BDF8]/30 flex items-center justify-center font-extrabold text-xs text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.2)]">
+            <User className="w-4 h-4 text-[#38BDF8]" />
+          </div>
+        )}
       </div>
 
     </header>

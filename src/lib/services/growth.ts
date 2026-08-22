@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 
 export async function getGrowthDashboardData(userId: string) {
   // 1. Fetch Candidate Context across tables
@@ -211,28 +211,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: {
-    insights: any;
-    predictions: any;
-    weeklyReport: any;
-    benchmarks: any;
-    nextActions: any[];
-    competitiveAdvantage: string[];
-  };
-
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Growth Coach Service] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to generate career growth summary from AI. Please try again.");
+  const result = safeJsonParse(responseText, "Growth Coach Service");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // 3. Save snapshot predictions and reports in DB in a transaction

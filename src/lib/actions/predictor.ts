@@ -12,7 +12,9 @@ export async function getPlacementForecastAction() {
     }
 
     const data = await getPlacementForecast(session.user.id);
-
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     revalidatePath("/dashboard/predictor");
     return { success: true, data };
   } catch (error: any) {

@@ -49,13 +49,16 @@ enum AnalysisStatus {
 }
 
 model User {
-  id         String     @id @default(uuid())
-  email      String     @unique
-  name       String?
-  password   String?    // Nullable to support social OAuth sign-ins
-  role       Role       @default(STUDENT)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id          String     @id @default(uuid())
+  firebaseUid String?    @unique
+  fullName    String?
+  name        String?    // Nullable for backwards compatibility
+  email       String     @unique
+  password    String?    // Nullable to support social OAuth sign-ins
+  avatar      String?
+  role        Role       @default(STUDENT)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
   profile    Profile?
   activities Activity[]
   resumes    Resume[]

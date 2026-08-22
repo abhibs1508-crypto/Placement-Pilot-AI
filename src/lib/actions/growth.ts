@@ -12,7 +12,9 @@ export async function getGrowthIntelligenceAction() {
     }
 
     const data = await getGrowthDashboardData(session.user.id);
-
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     revalidatePath("/dashboard/growth");
     return { success: true, data };
   } catch (error: any) {

@@ -16,6 +16,9 @@ export async function generateReadinessAction(resumeId: string) {
     }
 
     const readinessReport = await generatePlacementReadiness(session.user.id, resumeId);
+    if (readinessReport && "success" in readinessReport && (readinessReport as any).success === false) {
+      return readinessReport;
+    }
 
     revalidatePath("/dashboard/readiness");
     return {

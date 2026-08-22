@@ -46,6 +46,7 @@ Evaluate candidate performance and return JSON with daily check-in, recommended 
 
 async function main() {
   const { generateContent } = await import("./lib/ai/groq");
+  const { AI_CONFIG } = await import("./config/ai");
 
   console.log("==================================================");
   console.log("STARTING LLM TOKEN OPTIMIZATION VALIDATION TEST");
@@ -60,16 +61,16 @@ async function main() {
   // Compute Reduction Metrics
   const charReduction = Math.round(((uncompressedPromptLength - compressedPromptLength) / uncompressedPromptLength) * 100);
 
-  // Test lightweight model llama-3.1-8b-instant
-  console.log("\n[Test] Executing Compressed Lightweight Prompt via llama-3.1-8b-instant...");
+  // Test central model configured via environment
+  console.log(`\n[Test] Executing Compressed Prompt via centralized model (${AI_CONFIG.model})...`);
   const startCompressed = Date.now();
   const resCompressed = await generateContent(compressedPrompt, {
     jsonMode: false,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
   });
   const timeCompressed = Date.now() - startCompressed;
 
-  console.log(`Execution Time (8b-instant): ${timeCompressed}ms`);
+  console.log(`Execution Time: ${timeCompressed}ms`);
   console.log(`Response Received: ${resCompressed.slice(0, 100)}...`);
 
   console.log("\n==================================================");
@@ -77,7 +78,7 @@ async function main() {
   console.log("==================================================");
   console.log(`Context Character Reduction: ${charReduction}%`);
   console.log(`Estimated Token Reduction: ${charReduction}%`);
-  console.log(`Dual-Model Strategy Active: llama-3.3-70b (Heavy) vs llama-3.1-8b (Light)`);
+  console.log(`Dual-Model Strategy Active: Centralized Model (${AI_CONFIG.model})`);
   console.log(`Database Caching Expiration: 24 Hours / 7 Days`);
 
   const pass = charReduction >= 60 && resCompressed.length > 0;

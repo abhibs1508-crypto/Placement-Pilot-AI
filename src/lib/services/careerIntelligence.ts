@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { logActivity } from "./activity";
 
 interface DomainRecommendationJson {
@@ -77,28 +77,18 @@ JSON Response Schema (Strictly follow this structure):
   // 2. Call Groq
   const responseText = await generateContent(prompt, true);
 
-  // 3. Clean and parse JSON response
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
+  const parsedResult = safeJsonParse(responseText, "Career Intelligence Service") as any;
+  if (parsedResult && parsedResult.success === false && parsedResult.error === "AI_RESPONSE_PARSE_FAILED") {
+    return parsedResult as any;
   }
 
-  let parsedResult: CareerIntelligenceJsonResult;
-  try {
-    parsedResult = JSON.parse(cleanJson);
-  } catch (parseErr) {
-    console.error("[Career Intel Service] JSON parsing failed. Clean response was:", cleanJson);
-    throw new Error("Groq career intelligence response is not valid JSON. Please try again.");
-  }
+  const typedResult = parsedResult as CareerIntelligenceJsonResult;
 
   // 4. Validate output (No fallbacks allowed)
-  if (!parsedResult.domains || !Array.isArray(parsedResult.domains) || parsedResult.domains.length === 0) {
+  if (!typedResult.domains || !Array.isArray(typedResult.domains) || typedResult.domains.length === 0) {
     throw new Error("No career domains returned from Groq Career Intelligence.");
   }
-  if (!parsedResult.recommendedJobs || !Array.isArray(parsedResult.recommendedJobs) || parsedResult.recommendedJobs.length === 0) {
+  if (!typedResult.recommendedJobs || !Array.isArray(typedResult.recommendedJobs) || typedResult.recommendedJobs.length === 0) {
     throw new Error("No recommended jobs returned from Groq Career Intelligence.");
   }
 
@@ -124,7 +114,7 @@ JSON Response Schema (Strictly follow this structure):
     return filtered;
   };
 
-  const validatedDomains = parsedResult.domains.map((dom, idx) => {
+  const validatedDomains = typedResult.domains.map((dom, idx) => {
     return {
       domain: String(dom.domain).trim(),
       readinessScore: validateScore(dom.readinessScore, `domains[${idx}].readinessScore`),
@@ -134,7 +124,7 @@ JSON Response Schema (Strictly follow this structure):
     };
   });
 
-  const validatedRecommendedJobs = parsedResult.recommendedJobs.map((job, idx) => {
+  const validatedRecommendedJobs = typedResult.recommendedJobs.map((job, idx) => {
     return {
       title: String(job.title).trim(),
       matchScore: validateScore(job.matchScore, `recommendedJobs[${idx}].matchScore`),

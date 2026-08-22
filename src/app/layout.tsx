@@ -15,6 +15,8 @@ const manrope = Manrope({
   display: "swap",
 });
 
+import { AuthProvider } from "@/context/AuthContext";
+
 export const metadata: Metadata = {
   title: "PlacementPilot AI | Your Personal AI Career Operating System",
   description: "Ultra-luxury AI career intelligence platform. Analyze resumes, discover career paths, prepare for interviews, build skill roadmaps, and reach your dream tech company.",
@@ -32,7 +34,9 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable} dark h-full antialiased selection:bg-[#38BDF8] selection:text-[#050816]`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[#050816] text-[#F8FAFC]">
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

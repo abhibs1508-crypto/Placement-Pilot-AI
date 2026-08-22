@@ -1,6 +1,6 @@
 import { db } from "@/db/client";
 import { AnalysisStatus } from "@prisma/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { generateCareerIntelligence } from "@/lib/services/careerIntelligence";
 
 /**
@@ -110,20 +110,17 @@ JSON Response Schema (Strictly follow this structure. Output valid raw JSON only
     const responseText = await generateContent(prompt, true);
 
     // 5. Clean and parse JSON response
-    let cleanJson = responseText.trim();
-    if (cleanJson.startsWith("```")) {
-      cleanJson = cleanJson
-        .replace(/^```json\s*/i, "")
-        .replace(/```$/, "")
-        .trim();
-    }
-
-    let parsedResult: AnalysisJsonResult;
-    try {
-      parsedResult = JSON.parse(cleanJson);
-    } catch (parseErr) {
-      console.error("[Resume Analysis Service] JSON parsing failed. Clean response was:", cleanJson);
-      throw new Error("Groq response is not valid JSON. Please try again.");
+    const parsedResult = safeJsonParse(responseText, "Resume Analysis Service");
+    if (parsedResult && parsedResult.success === false && parsedResult.error === "AI_RESPONSE_PARSE_FAILED") {
+      // Write failure log to database
+      await db.resumeAnalysis.update({
+        where: { resumeId },
+        data: {
+          analysisStatus: AnalysisStatus.FAILED,
+          textError: "AI_RESPONSE_PARSE_FAILED",
+        },
+      });
+      return parsedResult as any;
     }
 
     // 6. Validate parsed schema properties and range constraints (No hardcoded fallbacks allowed)

@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { logActivity } from "./activity";
 
 export async function getUserRoadmaps(userId: string) {
@@ -88,17 +88,12 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
+  const parsed = safeJsonParse(responseText, "Roadmap Service (Generation)");
+  if (parsed && parsed.success === false && parsed.error === "AI_RESPONSE_PARSE_FAILED") {
+    return parsed;
   }
-
+  let suggestedPaths: PathSuggestion[] = [];
   try {
-    let suggestedPaths: PathSuggestion[] = [];
-    const parsed = JSON.parse(cleanJson);
     if (Array.isArray(parsed)) {
       suggestedPaths = parsed;
     } else if (parsed && typeof parsed === "object") {
@@ -116,7 +111,7 @@ JSON Response Schema (Strictly follow this structure):
     }
     return suggestedPaths;
   } catch (err: any) {
-    console.error("[Roadmap Service] Path detection parsing failed. Clean response was:", cleanJson);
+    console.error("[Roadmap Service] Path detection parsing failed. Clean response was:", responseText);
     throw new Error(err.message || "Failed to parse suggested paths from AI. Please try again.");
   }
 }
@@ -210,20 +205,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let roadmapData: { milestones: MilestoneInput[] };
-  try {
-    roadmapData = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Roadmap Service] Milestone generation parsing failed. Clean response was:", cleanJson);
-    throw new Error("Groq roadmap response is not valid JSON. Please try again.");
+  const roadmapData = safeJsonParse(responseText, "Roadmap Service (Milestones)");
+  if (roadmapData && roadmapData.success === false && roadmapData.error === "AI_RESPONSE_PARSE_FAILED") {
+    return roadmapData;
   }
 
   if (!roadmapData.milestones || !Array.isArray(roadmapData.milestones) || roadmapData.milestones.length === 0) {

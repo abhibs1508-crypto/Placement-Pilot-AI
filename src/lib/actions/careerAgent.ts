@@ -16,6 +16,9 @@ export async function getAgentOverviewAction() {
     }
 
     const data = await getAgentOverview(session.user.id);
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     return { success: true, data };
   } catch (error: any) {
     console.error("[Career Agent Action Error] Fetch failed:", error);
@@ -60,6 +63,9 @@ export async function simulateWhatIfAction(actionText: string) {
     }
 
     const result = await simulateWhatIf(session.user.id, actionText);
+    if (result && "success" in result && result.success === false) {
+      return result;
+    }
     return { success: true, data: result };
   } catch (error: any) {
     console.error("[WhatIf Simulation Action Error] Failed:", error);

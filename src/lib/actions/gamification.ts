@@ -15,6 +15,9 @@ export async function getGamificationOverviewAction() {
     }
 
     const data = await getGamificationOverview(session.user.id);
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     return { success: true, data };
   } catch (error: any) {
     console.error("[Gamification Action Error] Fetch failed:", error);

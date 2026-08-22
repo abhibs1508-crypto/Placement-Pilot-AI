@@ -1,7 +1,8 @@
 import { Groq } from "groq-sdk";
 import { db } from "@/db/client";
+import { AI_CONFIG } from "@/config/ai";
 
-export type GroqModel = "llama-3.3-70b-versatile" | "llama-3.1-8b-instant";
+export type GroqModel = string;
 
 export interface GenerateOptions {
   jsonMode?: boolean;
@@ -28,23 +29,34 @@ export async function generateContent(
     ? { jsonMode: optionsOrJsonMode }
     : optionsOrJsonMode;
 
-  const selectedModel: GroqModel = opts.model || "llama-3.3-70b-versatile";
+  const selectedModel: GroqModel = opts.model || AI_CONFIG.model || "";
   const jsonMode = opts.jsonMode ?? false;
+
+  let finalPrompt = prompt;
+  if (jsonMode) {
+    finalPrompt += `\n\nSTRICT INSTRUCTIONS FOR JSON OUTPUT:\n` +
+      `- Keep all explanation text, bullet points, descriptions, and analysis fields extremely concise (maximum 1 sentence per field/point).\n` +
+      `- Replace any long analysis or verbose reasoning with short, precise, action-oriented phrases.\n` +
+      `- You must output ONLY valid, raw, parseable JSON. Do not include any markdown backticks, explanations, or wrapper text outside the JSON structure.`;
+  }
 
   try {
     const groq = new Groq({ apiKey });
+
+    console.log("Selected model:", process.env.GROQ_MODEL);
 
     const response = await groq.chat.completions.create({
       model: selectedModel,
       messages: [
         {
           role: "user",
-          content: prompt,
+          content: finalPrompt,
         },
       ],
       response_format: jsonMode ? { type: "json_object" } : undefined,
-      temperature: 0.1,
-    });
+      temperature: 0.2,
+      max_completion_tokens: 2000,
+    } as any);
 
     const text = response.choices[0]?.message?.content;
 
@@ -72,7 +84,28 @@ export async function generateContent(
 
     return text;
   } catch (error: any) {
+    console.error("Groq Error:", error);
     console.error("[Groq AI Service Error] Generative content failure:", error);
     throw new Error(error.message || "Failed to communicate with Groq API.");
+  }
+}
+
+export function safeJsonParse(jsonString: string, endpointName: string): any {
+  console.log(`[Raw AI Response for ${endpointName}]:`, jsonString);
+  try {
+    let clean = jsonString.trim();
+    if (clean.startsWith("```")) {
+      clean = clean
+        .replace(/^```json\s*/i, "")
+        .replace(/```$/, "")
+        .trim();
+    }
+    return JSON.parse(clean);
+  } catch (error) {
+    console.error(`[AI Parsing Error in ${endpointName}]:`, error);
+    return {
+      success: false,
+      error: "AI_RESPONSE_PARSE_FAILED",
+    };
   }
 }

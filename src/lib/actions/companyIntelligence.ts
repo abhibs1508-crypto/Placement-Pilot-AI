@@ -16,6 +16,9 @@ export async function getCompanyIntelligenceAction() {
     }
 
     const data = await getCompanyIntelligence(session.user.id);
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     return { success: true, data };
   } catch (error: any) {
     console.error("[Company Intelligence Action Error] Fetch failed:", error);
@@ -38,6 +41,9 @@ export async function simulateDreamCompanyAction(companyName: string) {
     }
 
     const data = await simulateDreamCompany(session.user.id, companyName);
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     revalidatePath("/dashboard/dream-company");
     revalidatePath("/dashboard/company-readiness");
     return { success: true, data };
@@ -62,6 +68,9 @@ export async function compareCompaniesAction(companyA: string, companyB: string)
     }
 
     const data = await compareCompanies(session.user.id, companyA, companyB);
+    if (data && "success" in data && data.success === false) {
+      return data;
+    }
     revalidatePath("/dashboard/company-comparison");
     return { success: true, data };
   } catch (error: any) {

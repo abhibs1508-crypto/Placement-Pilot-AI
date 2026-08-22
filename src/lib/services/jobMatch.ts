@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { logActivity } from "./activity";
 
 export async function getUserJobMatches(userId: string) {
@@ -119,20 +119,9 @@ JSON Response Schema (Strictly follow this structure. Output valid raw JSON only
   const responseText = await generateContent(prompt, true);
 
   // 4. Clean and parse JSON response
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let parsedResult: MatchJsonResult;
-  try {
-    parsedResult = JSON.parse(cleanJson);
-  } catch (parseErr) {
-    console.error("[Job Match Service] JSON parsing failed. Clean response was:", cleanJson);
-    throw new Error("Groq match response is not valid JSON. Please try again.");
+  const parsedResult = safeJsonParse(responseText, "Job Match Service");
+  if (parsedResult && parsedResult.success === false && parsedResult.error === "AI_RESPONSE_PARSE_FAILED") {
+    return parsedResult as any;
   }
 
   // 5. Strict validation (No hardcoded mock values or fallbacks)

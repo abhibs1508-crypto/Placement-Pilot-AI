@@ -4,9 +4,12 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, Shield, Cpu } from "lucide-react";
+import { ArrowRight, Sparkles, Shield, Cpu, User } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 export function Navbar() {
+  const { dbUser } = useAuth();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -76,26 +79,59 @@ export function Navbar() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-3">
-          <Link href="/login">
-            <button className="text-xs font-bold text-slate-300 hover:text-white px-4 py-2 rounded-xl transition-all hover:bg-white/5">
-              Sign In
-            </button>
-          </Link>
+          {dbUser ? (
+            <div className="flex items-center gap-4">
+              <Link href="/dashboard">
+                <button className="text-xs font-bold text-[#38BDF8] hover:text-[#22D3EE] px-4 py-2 rounded-xl transition-all hover:bg-white/5 border border-[#38BDF8]/20">
+                  Dashboard
+                </button>
+              </Link>
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-block text-xs font-semibold text-slate-300">
+                  {dbUser.fullName || dbUser.email}
+                </span>
+                <div className="relative group">
+                  {dbUser.avatar ? (
+                    <img
+                      src={dbUser.avatar}
+                      alt={dbUser.fullName || "User Avatar"}
+                      className="w-9 h-9 rounded-xl border border-white/20 shadow-md object-cover cursor-pointer"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/20 border border-[#38BDF8]/30 flex items-center justify-center font-extrabold text-xs text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.2)] cursor-pointer">
+                      <User className="w-4 h-4 text-[#38BDF8]" />
+                    </div>
+                  )}
+                  <div className="absolute right-0 mt-2 w-36 rounded-xl border border-white/10 bg-[#0B1120] p-1 shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all z-50">
+                    <LogoutButton />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <Link href="/login">
+                <button className="text-xs font-bold text-slate-300 hover:text-white px-4 py-2 rounded-xl transition-all hover:bg-white/5">
+                  Sign In
+                </button>
+              </Link>
 
-          <Link href="/register">
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="relative group overflow-hidden rounded-xl p-[1px] font-bold text-xs"
-            >
-              <span className="absolute inset-0 bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#22D3EE] rounded-xl group-hover:opacity-100 opacity-80 transition-opacity" />
-              <span className="relative flex items-center gap-2 px-4 py-2 rounded-[11px] bg-[#050816] text-white font-bold transition-all duration-300 group-hover:bg-transparent group-hover:text-[#050816]">
-                <Sparkles className="w-3.5 h-3.5 text-[#38BDF8] group-hover:text-[#050816]" />
-                Start Your Journey
-                <ArrowRight className="w-3.5 h-3.5 text-[#38BDF8] group-hover:text-[#050816] group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </motion.button>
-          </Link>
+              <Link href="/register">
+                <motion.button
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="relative group overflow-hidden rounded-xl p-[1px] font-bold text-xs"
+                >
+                  <span className="absolute inset-0 bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#22D3EE] rounded-xl group-hover:opacity-100 opacity-80 transition-opacity" />
+                  <span className="relative flex items-center gap-2 px-4 py-2 rounded-[11px] bg-[#050816] text-white font-bold transition-all duration-300 group-hover:bg-transparent group-hover:text-[#050816]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#38BDF8] group-hover:text-[#050816]" />
+                    Start Your Journey
+                    <ArrowRight className="w-3.5 h-3.5 text-[#38BDF8] group-hover:text-[#050816] group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </motion.button>
+              </Link>
+            </>
+          )}
         </div>
 
       </div>

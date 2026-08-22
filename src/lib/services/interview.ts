@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { logActivity } from "./activity";
 
 export async function getUserSessions(userId: string) {
@@ -98,20 +98,11 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
 
-  let parsed: { question: string };
-  try {
-    parsed = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Interview Start] JSON parsing failed. Clean response was:", cleanJson);
-    throw new Error("Groq failed to generate a valid starting question. Please try again.");
+
+  const parsed = safeJsonParse(responseText, "Interview Service (Start)");
+  if (parsed && parsed.success === false && parsed.error === "AI_RESPONSE_PARSE_FAILED") {
+    return parsed;
   }
 
   if (!parsed.question || parsed.question.trim().length === 0) {
@@ -262,20 +253,9 @@ JSON Response Schema (Strictly follow this structure):
 `;
 
   const responseText = await generateContent(prompt, true);
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let evalResult: EvaluationResult;
-  try {
-    evalResult = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Interview Submit] JSON parsing failed. Clean response was:", cleanJson);
-    throw new Error("Failed to evaluate your answer. Please try again.");
+  const evalResult = safeJsonParse(responseText, "Interview Service (Submit)");
+  if (evalResult && evalResult.success === false && evalResult.error === "AI_RESPONSE_PARSE_FAILED") {
+    return evalResult;
   }
 
   // Safe checks & type coercion

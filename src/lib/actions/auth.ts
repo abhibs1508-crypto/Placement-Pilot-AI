@@ -52,6 +52,9 @@ export async function registerUser(input: RegisterInput) {
         email: normalizedEmail,
         password: hashedPassword,
         role: "STUDENT", // Default student role
+        profile: {
+          create: {} // Automatically create a blank Profile
+        }
       },
     });
 

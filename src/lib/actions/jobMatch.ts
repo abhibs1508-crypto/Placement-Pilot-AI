@@ -35,12 +35,15 @@ export async function createJobMatchAction(
       companyName,
       jobDescription
     );
+    if (match && "success" in match && (match as any).success === false) {
+      return match;
+    }
 
     revalidatePath("/dashboard/job-match");
     return {
       success: true,
       message: "Job match analysis completed successfully!",
-      matchId: match.id,
+      matchId: (match as any).id,
       match,
     };
   } catch (error: any) {

@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
+import { AI_CONFIG } from "@/config/ai";
 import { buildCareerSnapshot } from "@/lib/services/careerSnapshot";
 
 export async function getAgentOverview(userId: string, forceRefresh = false) {
@@ -132,25 +133,14 @@ JSON Response Schema (Strictly follow this structure):
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "CareerAgent",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Career Agent Service] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to compile career agent parameters. Please try again.");
+  const result = safeJsonParse(responseText, "Career Agent Service (Overview)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // 4. Save to Database Cache
@@ -200,7 +190,7 @@ Respond directly, concisely, and encouragingly in clean GitHub-style Markdown.
 
   const reply = await generateContent(contextPrompt, {
     jsonMode: false,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "AgentChat",
   });
@@ -225,25 +215,14 @@ Return valid raw JSON:
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "WhatIfSimulator",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[WhatIf Simulator] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to execute What-If simulation. Please try again.");
+  const result = safeJsonParse(responseText, "Career Agent Service (WhatIfSimulator)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   return result;

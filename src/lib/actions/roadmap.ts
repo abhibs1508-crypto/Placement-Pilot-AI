@@ -24,6 +24,9 @@ export async function detectPathsAction(resumeId: string, targetGoal: string) {
     }
 
     const paths = await detectRoadmapPaths(session.user.id, resumeId, targetGoal);
+    if (paths && "success" in paths && (paths as any).success === false) {
+      return paths;
+    }
     return { success: true, paths };
   } catch (error: any) {
     console.error("[Roadmap Action Error] Path detection failed:", error);
@@ -65,9 +68,12 @@ export async function createRoadmapAction(
       selectedPath,
       alignmentScore
     );
+    if (roadmap && "success" in roadmap && (roadmap as any).success === false) {
+      return roadmap;
+    }
 
     revalidatePath("/dashboard/roadmap");
-    return { success: true, roadmapId: roadmap.id };
+    return { success: true, roadmapId: (roadmap as any).id };
   } catch (error: any) {
     console.error("[Roadmap Action Error] Generation failed:", error);
     return {

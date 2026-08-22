@@ -16,12 +16,15 @@ export async function analyzeResumeAction(resumeId: string) {
     }
 
     const analysis = await analyzeResume(session.user.id, resumeId);
+    if (analysis && "success" in analysis && analysis.success === false) {
+      return analysis;
+    }
 
     revalidatePath("/dashboard/resume");
     return {
       success: true,
       message: "Resume analysis completed successfully!",
-      analysisId: analysis.id,
+      analysisId: (analysis as any).id,
     };
   } catch (error: any) {
     console.error("[Resume Analysis Action Error] Execution failed:", error);

@@ -31,9 +31,12 @@ export async function startInterviewAction(
       interviewType,
       interviewMode
     );
+    if (interviewSession && "success" in interviewSession && (interviewSession as any).success === false) {
+      return interviewSession;
+    }
 
     revalidatePath("/dashboard/interview");
-    return { success: true, sessionId: interviewSession.id };
+    return { success: true, sessionId: (interviewSession as any).id };
   } catch (error: any) {
     console.error("[Interview Action Error] Session instantiation failed:", error);
     return {
@@ -66,6 +69,9 @@ export async function submitAnswerAction(
       userAnswer,
       userLanguage
     );
+    if (result && "success" in result && (result as any).success === false) {
+      return result;
+    }
 
     revalidatePath("/dashboard/interview");
     return { success: true, ...result };

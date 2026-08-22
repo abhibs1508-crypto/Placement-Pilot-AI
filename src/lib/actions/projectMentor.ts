@@ -23,6 +23,9 @@ export async function generateRecommendationsAction(resumeId: string) {
       session.user.id,
       resumeId
     );
+    if (recommendations && "success" in recommendations && (recommendations as any).success === false) {
+      return recommendations;
+    }
 
     revalidatePath("/dashboard/projects/recommendations");
     return { success: true, recommendations };
@@ -58,6 +61,9 @@ export async function submitReviewAction(
       githubUrl,
       techStack
     );
+    if (review && "success" in review && (review as any).success === false) {
+      return review;
+    }
 
     revalidatePath("/dashboard/projects/review");
     revalidatePath("/dashboard/projects");
@@ -83,6 +89,9 @@ export async function analyzeGithubAction(username: string) {
     }
 
     const profile = await analyzeGithubProfile(session.user.id, username);
+    if (profile && "success" in profile && (profile as any).success === false) {
+      return profile;
+    }
 
     revalidatePath("/dashboard/projects/github");
     revalidatePath("/dashboard/projects");

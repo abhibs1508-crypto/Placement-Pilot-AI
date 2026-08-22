@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
+import { AI_CONFIG } from "@/config/ai";
 import { buildCareerSnapshot } from "@/lib/services/careerSnapshot";
 
 export async function getCompanyIntelligence(userId: string, forceRefresh = false) {
@@ -121,25 +122,14 @@ JSON Response Schema (Strictly follow this structure):
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.3-70b-versatile",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "CompanyIntelligence",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Company Intelligence Service] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to compile company intelligence parameters. Please try again.");
+  const result = safeJsonParse(responseText, "Company Intelligence Service (Intelligence)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // 4. Save to Database Cache
@@ -203,25 +193,14 @@ Return valid raw JSON only:
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.3-70b-versatile",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "DreamCompanySimulator",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Dream Company Simulation] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to simulate dream company roadmap. Please try again.");
+  const result = safeJsonParse(responseText, "Company Intelligence Service (DreamCompany)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   // Save Dream Company in DB transaction
@@ -269,25 +248,14 @@ Return valid raw JSON:
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "CompanyBattle",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let result: any;
-  try {
-    result = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Company Battle Comparison] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to execute company battle comparison. Please try again.");
+  const result = safeJsonParse(responseText, "Company Intelligence Service (CompanyBattle)");
+  if (result && result.success === false && result.error === "AI_RESPONSE_PARSE_FAILED") {
+    return result;
   }
 
   return result;

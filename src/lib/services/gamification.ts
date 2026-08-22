@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
-import { generateContent } from "@/lib/ai/groq";
+import { generateContent, safeJsonParse } from "@/lib/ai/groq";
+import { AI_CONFIG } from "@/config/ai";
 import { buildCareerSnapshot } from "@/lib/services/careerSnapshot";
 
 export async function getGamificationOverview(userId: string) {
@@ -112,25 +113,14 @@ JSON Response Schema (Strictly follow this structure):
 
   const responseText = await generateContent(prompt, {
     jsonMode: true,
-    model: "llama-3.1-8b-instant",
+    model: AI_CONFIG.model,
     userId,
     moduleName: "Gamification",
   });
 
-  let cleanJson = responseText.trim();
-  if (cleanJson.startsWith("```")) {
-    cleanJson = cleanJson
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/, "")
-      .trim();
-  }
-
-  let aiData: any;
-  try {
-    aiData = JSON.parse(cleanJson);
-  } catch (err) {
-    console.error("[Gamification Service] JSON parsing failed. Response was:", cleanJson);
-    throw new Error("Failed to compile gamification feed parameters. Please try again.");
+  const aiData = safeJsonParse(responseText, "Gamification Service");
+  if (aiData && aiData.success === false && aiData.error === "AI_RESPONSE_PARSE_FAILED") {
+    return aiData;
   }
 
   return {
