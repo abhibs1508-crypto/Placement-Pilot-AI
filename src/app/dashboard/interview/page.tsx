@@ -8,7 +8,11 @@ import { getCareerRecommendations } from "@/lib/services/careerIntelligence";
 import { getUserSessions } from "@/lib/services/interview";
 import InterviewClient from "./InterviewClient";
 
-export default async function InterviewPage() {
+interface PageProps {
+  searchParams: Promise<{ role?: string; career?: string; domain?: string }>;
+}
+
+export default async function InterviewPage({ searchParams }: PageProps) {
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -16,6 +20,8 @@ export default async function InterviewPage() {
   }
 
   const userId = session.user.id;
+  const params = await searchParams;
+  const initialTargetRole = params?.role || params?.career || params?.domain || "";
   
   // Parallel fetch configuration
   const resumes = await getUserResumes(userId);
@@ -34,6 +40,7 @@ export default async function InterviewPage() {
       initialActiveResume={activeResume || null}
       initialCareerDomains={careerRecommendations}
       initialSessions={sessions}
+      initialTargetRole={initialTargetRole}
     />
   );
 }

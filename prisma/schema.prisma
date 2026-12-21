@@ -1,9 +1,870 @@
-datasource db {
-  provider = "mysql"
-}
-
 generator client {
   provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                     String                  @id @default(uuid())
+  email                  String                  @unique
+  name                   String?
+  password               String?
+  role                   Role                    @default(STUDENT)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  avatar                 String?
+  firebaseUid            String?                 @unique
+  fullName               String?
+  activities             Activity[]
+  agentInsights          AgentInsight[]
+  agentTasks             AgentTask[]
+  tokenLogs              AiTokenLog[]
+  benchmarkScores        BenchmarkScore[]
+  careerAgentProfile     CareerAgentProfile?
+  careerGoals            CareerGoal[]
+  careerHealth           CareerHealth?
+  careerMemory           CareerMemory?
+  careerMissions         CareerMission[]
+  careerRecommendations  CareerRecommendation[]
+  careerReports          CareerReport[]
+  careerReputation       CareerReputation?
+  challengeProgress      ChallengeProgress[]
+  companyBlueprints      CompanyBlueprint[]
+  companyForecasts       CompanyForecast[]
+  companyGapAnalyses     CompanyGapAnalysis[]
+  companyReadiness       CompanyReadiness[]
+  companyRoadmaps        CompanyRoadmap[]
+  dreamCompanies         DreamCompany[]
+  githubAnalyses         GithubAnalysis[]
+  githubProfile          GithubProfile?
+  growthProjections      GrowthProjection[]
+  growthSnapshots        GrowthSnapshot[]
+  interviewSessions      InterviewSession[]
+  jobMatches             JobMatch[]
+  leaderboardScores      LeaderboardScore[]
+  placementForecasts     PlacementForecast[]
+  readinessReports       PlacementReadiness[]
+  portfolioReviews       PortfolioReview[]
+  predictionHistory      PredictionHistory[]
+  profile                Profile?
+  projectRecommendations ProjectRecommendation[]
+  resumes                Resume[]
+  riskAnalyses           RiskAnalysis[]
+  roadmaps               Roadmap[]
+  salaryForecasts        SalaryForecast[]
+  skillProgress          SkillProgress[]
+  streak                 Streak?
+  userBadges             UserBadge[]
+  userXP                 UserXP?
+
+  @@map("users")
+}
+
+model Profile {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  phoneNumber    String?
+  dateOfBirth    DateTime?
+  gender         String?
+  avatarUrl      String?
+  resumeUrl      String?
+  bio            String?        @db.Text
+  collegeName    String?
+  degree         String?
+  stream         String?
+  graduationYear Int?
+  cgpa           Float?
+  targetRole     String?
+  linkedinUrl    String?
+  githubUrl      String?
+  portfolioUrl   String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  skills         ProfileSkill[]
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Skill {
+  id        String         @id @default(uuid())
+  name      String         @unique
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  profiles  ProfileSkill[]
+
+  @@map("skills")
+}
+
+model ProfileSkill {
+  profileId   String
+  skillId     String
+  proficiency Proficiency @default(BEGINNER)
+  createdAt   DateTime    @default(now())
+  profile     Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, skillId])
+  @@index([profileId])
+  @@index([skillId])
+  @@map("profile_skills")
+}
+
+model Activity {
+  id        String       @id @default(uuid())
+  userId    String
+  type      ActivityType
+  detail    String       @db.Text
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("activities")
+}
+
+model Resume {
+  id                     String                  @id @default(uuid())
+  userId                 String
+  fileName               String
+  fileUrl                String                  @db.Text
+  fileSize               Int
+  publicId               String?
+  version                Int                     @default(1)
+  status                 ResumeStatus            @default(ACTIVE)
+  resumeText             String?                 @db.Text
+  textExtractionStatus   ExtractionStatus        @default(PENDING)
+  textExtractionError    String?                 @db.Text
+  extractedAt            DateTime?
+  uploadedAt             DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  careerRecommendations  CareerRecommendation[]
+  interviewSessions      InterviewSession[]
+  jobMatches             JobMatch[]
+  readinessReports       PlacementReadiness[]
+  projectRecommendations ProjectRecommendation[]
+  analysis               ResumeAnalysis?
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmaps               Roadmap[]
+
+  @@index([userId])
+  @@map("resumes")
+}
+
+model ResumeAnalysis {
+  id              String         @id @default(uuid())
+  resumeId        String         @unique
+  atsScore        Int
+  skillScore      Int
+  grammarScore    Int
+  overallScore    Int
+  strengths       Json
+  weaknesses      Json
+  suggestions     Json
+  recommendedJobs Json?
+  analysisStatus  AnalysisStatus @default(PENDING)
+  textError       String?        @db.Text
+  analyzedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  resume          Resume         @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("resume_analyses")
+}
+
+model CareerRecommendation {
+  id               String   @id @default(uuid())
+  resumeId         String?
+  domain           String?
+  readinessScore   Int?
+  strengths        Json?
+  missingSkills    Json?
+  suggestions      Json?
+  createdAt        DateTime @default(now())
+  careerName       String?
+  confidenceScore  Int?
+  growthPotential  String?
+  industryDemand   Int?
+  learningPriority String?
+  matchScore       Int?
+  nextSteps        Json?
+  reason           String?  @db.Text
+  salaryRange      String?
+  userId           String?
+  resume           Resume?  @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user             User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("career_recommendations")
+}
+
+model JobMatch {
+  id              String   @id @default(uuid())
+  userId          String
+  resumeId        String
+  jobTitle        String
+  companyName     String?
+  jobDescription  String   @db.Text
+  matchPercentage Int
+  matchedSkills   Json
+  missingSkills   Json
+  strengths       Json
+  weaknesses      Json
+  recommendations Json
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  resume          Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("job_matches")
+}
+
+model PlacementReadiness {
+  id                     String   @id @default(uuid())
+  userId                 String
+  resumeId               String
+  overallReadiness       Int
+  technicalReadiness     Int
+  projectReadiness       Int
+  communicationReadiness Int
+  industryReadiness      Int
+  tier1Readiness         Int
+  tier2Readiness         Int
+  startupReadiness       Int
+  serviceReadiness       Int
+  missingSkills          Json
+  missingTopics          Json
+  recommendedProjects    Json
+  roadmap30Days          Json
+  roadmap60Days          Json
+  roadmap90Days          Json
+  recommendations        Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  resume                 Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("placement_readiness")
+}
+
+model Roadmap {
+  id               String             @id @default(uuid())
+  userId           String
+  resumeId         String
+  targetCareer     String
+  selectedPath     String
+  currentReadiness Int
+  targetReadiness  Int
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  milestones       RoadmapMilestone[]
+  progress         RoadmapProgress[]
+  resume           Resume             @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("roadmaps")
+}
+
+model RoadmapMilestone {
+  id            String            @id @default(uuid())
+  roadmapId     String
+  title         String
+  description   String            @db.Text
+  difficulty    String
+  estimatedDays Int
+  resources     Json
+  projects      Json
+  order         Int
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  roadmap       Roadmap           @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  progress      RoadmapProgress[]
+
+  @@index([roadmapId])
+  @@map("roadmap_milestones")
+}
+
+model RoadmapProgress {
+  id          String           @id @default(uuid())
+  roadmapId   String
+  milestoneId String
+  completed   Boolean          @default(false)
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  milestone   RoadmapMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  roadmap     Roadmap          @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@unique([roadmapId, milestoneId])
+  @@index([roadmapId])
+  @@index([milestoneId])
+  @@map("roadmap_progress")
+}
+
+model InterviewSession {
+  id                 String              @id @default(uuid())
+  userId             String
+  resumeId           String
+  targetRole         String
+  interviewType      String
+  interviewMode      String              @default("Text")
+  overallScore       Int                 @default(0)
+  technicalScore     Int                 @default(0)
+  communicationScore Int                 @default(0)
+  confidenceScore    Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  questions          InterviewQuestion[]
+  resume             Resume              @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("interview_sessions")
+}
+
+model InterviewQuestion {
+  id                   String           @id @default(uuid())
+  sessionId            String
+  question             String           @db.Text
+  userAnswer           String?          @db.Text
+  userAnswerOriginal   String?          @db.Text
+  userAnswerTranslated String?          @db.Text
+  userLanguage         String?          @default("English")
+  aiFeedback           Json?
+  score                Int              @default(0)
+  order                Int              @default(1)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  session              InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("interview_questions")
+}
+
+model ProjectRecommendation {
+  id             String   @id @default(uuid())
+  userId         String
+  resumeId       String
+  projectName    String
+  difficulty     String
+  priority       String
+  priorityReason String   @db.Text
+  estimatedDays  Int
+  skills         Json
+  features       Json
+  architecture   Json
+  resumeImpact   Int      @default(0)
+  placementValue Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("project_recommendations")
+}
+
+model PortfolioReview {
+  id                 String   @id @default(uuid())
+  userId             String
+  projectName        String
+  projectDescription String   @db.Text
+  githubUrl          String?
+  techStack          String
+  portfolioScore     Int      @default(0)
+  architectureScore  Int      @default(0)
+  industryRelevance  Int      @default(0)
+  resumeImpact       Int      @default(0)
+  strengths          Json
+  weaknesses         Json
+  recommendations    Json
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("portfolio_reviews")
+}
+
+model GithubProfile {
+  id          String           @id @default(uuid())
+  userId      String           @unique
+  username    String
+  avatarUrl   String?
+  bio         String?          @db.Text
+  publicRepos Int              @default(0)
+  followers   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  analyses    GithubAnalysis[]
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("github_profiles")
+}
+
+model GithubAnalysis {
+  id                 String        @id @default(uuid())
+  userId             String
+  profileId          String
+  portfolioScore     Int           @default(0)
+  technologyCoverage Json
+  readmeQuality      String        @db.Text
+  strengths          Json
+  weaknesses         Json
+  recommendations    Json
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  profile            GithubProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([profileId])
+  @@map("github_analyses")
+}
+
+model GrowthSnapshot {
+  id                 String   @id @default(uuid())
+  userId             String
+  resumeScore        Int      @default(0)
+  placementReadiness Int      @default(0)
+  interviewReadiness Int      @default(0)
+  portfolioStrength  Int      @default(0)
+  roadmapProgress    Int      @default(0)
+  overallReadiness   Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("growth_snapshots")
+}
+
+model SkillProgress {
+  id        String   @id @default(uuid())
+  userId    String
+  skillName String
+  score     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("skill_progress")
+}
+
+model CareerReport {
+  id           String   @id @default(uuid())
+  userId       String
+  achievements Json
+  milestones   Json
+  skills       Json
+  goals        Json
+  summary      String   @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("career_reports")
+}
+
+model PredictionHistory {
+  id                     String    @id @default(uuid())
+  userId                 String
+  startupReadiness       Int       @default(0)
+  serviceReadiness       Int       @default(0)
+  productReadiness       Int       @default(0)
+  enterpriseReadiness    Int       @default(0)
+  tier1Readiness         Int       @default(0)
+  expectedReadiness      Int       @default(0)
+  estimatedDays          Int       @default(0)
+  estimatedPlacementDate DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("prediction_history")
+}
+
+model BenchmarkScore {
+  id           String   @id @default(uuid())
+  userId       String
+  percentile   Int      @default(0)
+  targetDomain String
+  avgScore     Int      @default(0)
+  top50Score   Int      @default(0)
+  top25Score   Int      @default(0)
+  top10Score   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("benchmark_scores")
+}
+
+model PlacementForecast {
+  id                    String   @id @default(uuid())
+  userId                String
+  overallProbability    Int      @default(0)
+  marketCompetitiveness Int      @default(0)
+  recruiterAttraction   Int      @default(0)
+  portfolioVisibility   Int      @default(0)
+  estimatedDays         Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("placement_forecasts")
+}
+
+model CompanyForecast {
+  id              String   @id @default(uuid())
+  userId          String
+  companyName     String
+  matchPercentage Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("company_forecasts")
+}
+
+model SalaryForecast {
+  id           String   @id @default(uuid())
+  userId       String
+  currentMin   Float    @default(0)
+  currentMax   Float    @default(0)
+  roadmapMin   Float    @default(0)
+  roadmapMax   Float    @default(0)
+  portfolioMin Float    @default(0)
+  portfolioMax Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("salary_forecasts")
+}
+
+model GrowthProjection {
+  id        String   @id @default(uuid())
+  userId    String
+  taskName  String
+  impact    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("growth_projections")
+}
+
+model RiskAnalysis {
+  id          String   @id @default(uuid())
+  userId      String
+  riskName    String
+  impactLevel String
+  description String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("risk_analyses")
+}
+
+model DreamCompany {
+  id             String   @id @default(uuid())
+  userId         String
+  companyName    String
+  targetRole     String
+  readinessScore Int      @default(0)
+  estimatedDays  Int      @default(0)
+  status         String   @default("TARGETING")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("dream_companies")
+}
+
+model CompanyReadiness {
+  id             String   @id @default(uuid())
+  userId         String
+  companyName    String
+  readinessScore Int      @default(0)
+  requiredSkills Json
+  missingSkills  Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("company_readiness")
+}
+
+model CompanyRoadmap {
+  id            String   @id @default(uuid())
+  userId        String
+  companyName   String
+  pathName      String
+  estimatedDays Int      @default(0)
+  milestones    Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("company_roadmaps")
+}
+
+model CompanyGapAnalysis {
+  id              String   @id @default(uuid())
+  userId          String
+  companyName     String
+  missingSkills   Json
+  missingProjects Json
+  missingPrep     Json
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("company_gap_analyses")
+}
+
+model CompanyBlueprint {
+  id          String   @id @default(uuid())
+  userId      String
+  companyName String
+  actions     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("company_blueprints")
+}
+
+model UserBadge {
+  id          String   @id @default(uuid())
+  userId      String
+  badgeName   String
+  description String
+  icon        String?
+  unlockedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_badges")
+}
+
+model UserXP {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  totalXp    Int      @default(0)
+  level      Int      @default(1)
+  levelTitle String   @default("Beginner")
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_xp")
+}
+
+model Streak {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  currentStreak  Int      @default(1)
+  longestStreak  Int      @default(1)
+  lastActiveDate DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("streaks")
+}
+
+model Challenge {
+  id          String              @id @default(uuid())
+  title       String
+  description String
+  category    String
+  xpReward    Int
+  badgeReward String?
+  createdAt   DateTime            @default(now())
+  progress    ChallengeProgress[]
+
+  @@map("challenges")
+}
+
+model ChallengeProgress {
+  id          String    @id @default(uuid())
+  userId      String
+  challengeId String
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([challengeId])
+  @@map("challenge_progress")
+}
+
+model LeaderboardScore {
+  id        String   @id @default(uuid())
+  userId    String
+  category  String
+  score     Int      @default(0)
+  rank      Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("leaderboard_scores")
+}
+
+model CareerMission {
+  id           String   @id @default(uuid())
+  userId       String
+  missionName  String
+  targetDomain String
+  progress     Int      @default(0)
+  subGoals     Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("career_missions")
+}
+
+model CareerReputation {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  reputationScore Int      @default(100)
+  tier            String   @default("Bronze")
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("career_reputations")
+}
+
+model CareerAgentProfile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  agentName         String   @default("Pilot AI")
+  personality       String   @default("Proactive Mentor")
+  careerHealthScore Int      @default(85)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("career_agent_profiles")
+}
+
+model CareerMemory {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  preferredDomain String   @default("Software Engineering")
+  dreamCompanies  Json
+  keyStrengths    Json
+  bottlenecks     Json
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("career_memories")
+}
+
+model AgentInsight {
+  id          String   @id @default(uuid())
+  userId      String
+  insightType String
+  title       String
+  description String   @db.Text
+  impact      String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("agent_insights")
+}
+
+model AgentTask {
+  id         String    @id @default(uuid())
+  userId     String
+  taskName   String
+  category   String
+  impactGain Float     @default(1.5)
+  status     String    @default("PENDING")
+  dueDate    DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("agent_tasks")
+}
+
+model CareerHealth {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  healthScore     Int      @default(85)
+  consistency     Int      @default(80)
+  prepScore       Int      @default(85)
+  skillGrowth     Int      @default(90)
+  projectActivity Int      @default(80)
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("career_healths")
+}
+
+model CareerGoal {
+  id           String   @id @default(uuid())
+  userId       String
+  goalType     String
+  title        String
+  targetScore  Int      @default(90)
+  currentScore Int      @default(60)
+  timelineDays Int      @default(90)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("career_goals")
+}
+
+model AiTokenLog {
+  id               String   @id @default(uuid())
+  userId           String?
+  moduleName       String
+  modelName        String
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  createdAt        DateTime @default(now())
+  user             User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("ai_token_logs")
 }
 
 enum Role {
@@ -46,950 +907,4 @@ enum AnalysisStatus {
   ANALYZING
   COMPLETED
   FAILED
-}
-
-model User {
-  id          String     @id @default(uuid())
-  firebaseUid String?    @unique
-  fullName    String?
-  name        String?    // Nullable for backwards compatibility
-  email       String     @unique
-  password    String?    // Nullable to support social OAuth sign-ins
-  avatar      String?
-  role        Role       @default(STUDENT)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  profile    Profile?
-  activities Activity[]
-  resumes    Resume[]
-  jobMatches JobMatch[]
-  readinessReports PlacementReadiness[]
-  roadmaps         Roadmap[]
-  interviewSessions InterviewSession[]
-  projectRecommendations ProjectRecommendation[]
-  portfolioReviews       PortfolioReview[]
-  githubProfile          GithubProfile?
-  githubAnalyses         GithubAnalysis[]
-  growthSnapshots    GrowthSnapshot[]
-  skillProgress      SkillProgress[]
-  careerReports      CareerReport[]
-  predictionHistory  PredictionHistory[]
-  benchmarkScores    BenchmarkScore[]
-  placementForecasts PlacementForecast[]
-  companyForecasts   CompanyForecast[]
-  salaryForecasts    SalaryForecast[]
-  growthProjections  GrowthProjection[]
-  riskAnalyses       RiskAnalysis[]
-  dreamCompanies     DreamCompany[]
-  companyReadiness   CompanyReadiness[]
-  companyRoadmaps    CompanyRoadmap[]
-  companyGapAnalyses CompanyGapAnalysis[]
-  companyBlueprints  CompanyBlueprint[]
-  userBadges         UserBadge[]
-  userXP             UserXP?
-  streak             Streak?
-  challengeProgress  ChallengeProgress[]
-  leaderboardScores  LeaderboardScore[]
-  careerMissions     CareerMission[]
-  careerReputation   CareerReputation?
-  careerAgentProfile CareerAgentProfile?
-  careerMemory       CareerMemory?
-  agentInsights      AgentInsight[]
-  agentTasks         AgentTask[]
-  careerHealth       CareerHealth?
-  careerGoals        CareerGoal[]
-  tokenLogs          AiTokenLog[]
-
-  @@map("users")
-}
-
-model Profile {
-  id             String         @id @default(uuid())
-  userId         String         @unique
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phoneNumber    String?
-  dateOfBirth    DateTime?
-  gender         String?
-  avatarUrl      String?
-  resumeUrl      String?
-  bio            String?        @db.Text
-  
-  // Academic Information
-  collegeName    String?
-  degree         String?
-  stream         String?        // branch
-  graduationYear Int?
-  cgpa           Float?
-  
-  // Career Information
-  targetRole     String?        // e.g. Frontend Developer, Backend Developer, AI Engineer, etc.
-  
-  // Social Links
-  linkedinUrl    String?
-  githubUrl      String?
-  portfolioUrl   String?
-  
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  skills         ProfileSkill[]
-
-  @@map("profiles")
-}
-
-model Skill {
-  id        String         @id @default(uuid())
-  name      String         @unique
-  createdAt DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  profiles  ProfileSkill[]
-
-  @@map("skills")
-}
-
-model ProfileSkill {
-  profileId   String
-  profile     Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  skillId     String
-  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Cascade)
-  proficiency Proficiency @default(BEGINNER)
-  createdAt   DateTime    @default(now())
-
-  @@id([profileId, skillId])
-  @@index([profileId])
-  @@index([skillId])
-  @@map("profile_skills")
-}
-
-model Activity {
-  id        String       @id @default(uuid())
-  userId    String
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      ActivityType
-  detail    String       @db.Text
-  createdAt DateTime     @default(now())
-
-  @@index([userId])
-  @@map("activities")
-}
-
-model Resume {
-  id                   String           @id @default(uuid())
-  userId               String
-  user                 User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fileName             String
-  fileUrl              String           @db.Text
-  fileSize             Int              // Size in bytes
-  publicId             String?          // Cloudinary asset ID for deletions
-  version              Int              @default(1)
-  status               ResumeStatus     @default(ACTIVE)
-  
-  // Resume PDF Text Extraction Fields
-  resumeText           String?          @db.LongText
-  textExtractionStatus ExtractionStatus @default(PENDING)
-  textExtractionError  String?          @db.Text
-  extractedAt          DateTime?
-  
-  // Resume analysis association
-  analysis             ResumeAnalysis?
-  jobMatches           JobMatch[]
-  careerRecommendations CareerRecommendation[]
-  readinessReports      PlacementReadiness[]
-  roadmaps              Roadmap[]
-  interviewSessions     InterviewSession[]
-  projectRecommendations ProjectRecommendation[]
-  
-  uploadedAt           DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
-
-  @@index([userId])
-  @@map("resumes")
-}
-
-model ResumeAnalysis {
-  id             String         @id @default(uuid())
-  resumeId       String         @unique
-  resume         Resume         @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  // Score metrics (0 - 100)
-  atsScore       Int
-  skillScore     Int
-  grammarScore   Int
-  overallScore   Int
-  
-  // Strengths, weaknesses, suggestions stored as JSON string arrays
-  strengths      Json
-  weaknesses     Json
-  suggestions    Json
-  
-  recommendedJobs Json?
-  
-  // Analysis status logging
-  analysisStatus AnalysisStatus @default(PENDING)
-  textError      String?        @db.Text // Failure error detail logs if failed
-  
-  analyzedAt     DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-
-  @@map("resume_analyses")
-}
-
-model CareerRecommendation {
-  id             String   @id @default(uuid())
-  resumeId       String
-  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  domain         String
-  readinessScore Int
-  strengths      Json
-  missingSkills  Json
-  suggestions    Json
-  
-  createdAt      DateTime @default(now())
-
-  @@index([resumeId])
-  @@map("career_recommendations")
-}
-
-model JobMatch {
-  id              String   @id @default(uuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resumeId        String
-  resume          Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  jobTitle        String
-  companyName     String?
-  jobDescription  String   @db.Text
-  
-  matchPercentage Int
-  matchedSkills   Json
-  missingSkills   Json
-  strengths       Json
-  weaknesses      Json
-  recommendations Json
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([userId])
-  @@index([resumeId])
-  @@map("job_matches")
-}
-
-model PlacementReadiness {
-  id                    String   @id @default(uuid())
-  userId                String
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resumeId              String
-  resume                Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  overallReadiness      Int
-  technicalReadiness    Int
-  projectReadiness      Int
-  communicationReadiness Int
-  industryReadiness     Int
-  
-  tier1Readiness        Int
-  tier2Readiness        Int
-  startupReadiness      Int
-  serviceReadiness      Int
-  
-  missingSkills         Json
-  missingTopics         Json
-  recommendedProjects   Json
-  roadmap30Days         Json
-  roadmap60Days         Json
-  roadmap90Days         Json
-  recommendations       Json
-
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-
-  @@index([userId])
-  @@index([resumeId])
-  @@map("placement_readiness")
-}
-
-model Roadmap {
-  id               String             @id @default(uuid())
-  userId           String
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resumeId         String
-  resume           Resume             @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  targetCareer     String
-  selectedPath     String
-  currentReadiness Int
-  targetReadiness  Int
-  
-  milestones       RoadmapMilestone[]
-  progress         RoadmapProgress[]
-  
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-
-  @@index([userId])
-  @@index([resumeId])
-  @@map("roadmaps")
-}
-
-model RoadmapMilestone {
-  id            String            @id @default(uuid())
-  roadmapId     String
-  roadmap       Roadmap           @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-  
-  title         String
-  description   String            @db.Text
-  difficulty    String            // Beginner, Intermediate, Advanced, Placement Ready
-  estimatedDays Int
-  resources     Json              // JSON structure for resources
-  projects      Json              // JSON array of project recommendations
-  order         Int
-  
-  progress      RoadmapProgress[]
-
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-
-  @@index([roadmapId])
-  @@map("roadmap_milestones")
-}
-
-model RoadmapProgress {
-  id          String           @id @default(uuid())
-  roadmapId   String
-  roadmap     Roadmap          @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-  milestoneId String
-  milestone   RoadmapMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
-  
-  completed   Boolean          @default(false)
-  completedAt DateTime?
-
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  @@unique([roadmapId, milestoneId])
-  @@index([roadmapId])
-  @@index([milestoneId])
-  @@map("roadmap_progress")
-}
-
-model InterviewSession {
-  id                 String              @id @default(uuid())
-  userId             String
-  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resumeId           String
-  resume             Resume              @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  
-  targetRole         String
-  interviewType      String              // Technical, HR, Behavioral, Project Discussion, Mixed
-  interviewMode      String              @default("Text") // Text or Voice
-  
-  overallScore       Int                 @default(0)
-  technicalScore     Int                 @default(0)
-  communicationScore Int                 @default(0)
-  confidenceScore    Int                 @default(0)
-  
-  questions          InterviewQuestion[]
-  
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-
-  @@index([userId])
-  @@index([resumeId])
-  @@map("interview_sessions")
-}
-
-model InterviewQuestion {
-  id          String           @id @default(uuid())
-  sessionId   String
-  session     InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  
-  question             String           @db.Text
-  userAnswer           String?          @db.Text
-  userAnswerOriginal   String?          @db.Text
-  userAnswerTranslated String?          @db.Text
-  userLanguage         String?          @default("English")
-  aiFeedback  Json?            // JSON structure for score metrics, strengths, weaknesses, suggested answer, expectations
-  score       Int              @default(0)
-  order       Int              @default(1)
-
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  @@index([sessionId])
-  @@map("interview_questions")
-}
-
-model ProjectRecommendation {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resumeId       String
-  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-
-  projectName    String
-  difficulty     String   // Beginner, Intermediate, Advanced
-  priority       String   // High, Medium, Low
-  priorityReason String   @db.Text
-  estimatedDays  Int
-  skills         Json     // JSON array of strings
-  features       Json     // JSON array of strings
-  architecture   Json     // JSON array of strings
-  resumeImpact   Int      @default(0)
-  placementValue Int      @default(0)
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([userId])
-  @@index([resumeId])
-  @@map("project_recommendations")
-}
-
-model PortfolioReview {
-  id                 String   @id @default(uuid())
-  userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  projectName        String
-  projectDescription String   @db.Text
-  githubUrl          String?
-  techStack          String
-
-  portfolioScore     Int      @default(0)
-  architectureScore  Int      @default(0)
-  industryRelevance  Int      @default(0)
-  resumeImpact       Int      @default(0)
-  strengths          Json     // JSON array of strings
-  weaknesses         Json     // JSON array of strings
-  recommendations    Json     // JSON array of strings
-
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-
-  @@index([userId])
-  @@map("portfolio_reviews")
-}
-
-model GithubProfile {
-  id          String           @id @default(uuid())
-  userId      String           @unique
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  username    String
-  avatarUrl   String?
-  bio         String?          @db.Text
-  publicRepos Int              @default(0)
-  followers   Int              @default(0)
-
-  analyses    GithubAnalysis[]
-
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  @@map("github_profiles")
-}
-
-model GithubAnalysis {
-  id                 String        @id @default(uuid())
-  userId             String
-  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  profileId          String
-  profile            GithubProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  portfolioScore     Int           @default(0)
-  technologyCoverage Json          // JSON array of objects or strings
-  readmeQuality      String        @db.Text
-  strengths          Json          // JSON array of strings
-  weaknesses         Json          // JSON array of strings
-  recommendations    Json          // JSON array of strings
-
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
-
-  @@index([userId])
-  @@index([profileId])
-  @@map("github_analyses")
-}
-
-model GrowthSnapshot {
-  id                 String   @id @default(uuid())
-  userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  resumeScore        Int      @default(0)
-  placementReadiness Int      @default(0)
-  interviewReadiness Int      @default(0)
-  portfolioStrength  Int      @default(0)
-  roadmapProgress    Int      @default(0)
-  overallReadiness   Int      @default(0)
-
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-
-  @@index([userId])
-  @@map("growth_snapshots")
-}
-
-model SkillProgress {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  skillName String
-  score     Int      @default(0)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId])
-  @@map("skill_progress")
-}
-
-model CareerReport {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  achievements Json     // JSON array of strings
-  milestones   Json     // JSON array of strings
-  skills       Json     // JSON array of strings
-  goals        Json     // JSON array of strings
-  summary      String   @db.Text
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@map("career_reports")
-}
-
-model PredictionHistory {
-  id                     String    @id @default(uuid())
-  userId                 String
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  startupReadiness       Int       @default(0)
-  serviceReadiness       Int       @default(0)
-  productReadiness       Int       @default(0)
-  enterpriseReadiness    Int       @default(0)
-  tier1Readiness         Int       @default(0)
-  
-  expectedReadiness      Int       @default(0)
-  estimatedDays          Int       @default(0)
-  estimatedPlacementDate DateTime?
-
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
-
-  @@index([userId])
-  @@map("prediction_history")
-}
-
-model BenchmarkScore {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  percentile   Int      @default(0)
-  targetDomain String
-  avgScore     Int      @default(0)
-  top50Score   Int      @default(0)
-  top25Score   Int      @default(0)
-  top10Score   Int      @default(0)
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@map("benchmark_scores")
-}
-
-model PlacementForecast {
-  id                   String   @id @default(uuid())
-  userId               String
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  overallProbability   Int      @default(0)
-  marketCompetitiveness Int     @default(0)
-  recruiterAttraction  Int      @default(0)
-  portfolioVisibility  Int      @default(0)
-  estimatedDays        Int      @default(0)
-
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  @@index([userId])
-  @@map("placement_forecasts")
-}
-
-model CompanyForecast {
-  id              String   @id @default(uuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName     String
-  matchPercentage Int      @default(0)
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([userId])
-  @@map("company_forecasts")
-}
-
-model SalaryForecast {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  currentMin   Float    @default(0)
-  currentMax   Float    @default(0)
-  roadmapMin   Float    @default(0)
-  roadmapMax   Float    @default(0)
-  portfolioMin Float    @default(0)
-  portfolioMax Float    @default(0)
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@map("salary_forecasts")
-}
-
-model GrowthProjection {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  taskName  String
-  impact    Int      @default(0)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId])
-  @@map("growth_projections")
-}
-
-model RiskAnalysis {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  riskName    String
-  impactLevel String   // High, Medium, Low
-  description String   @db.Text
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([userId])
-  @@map("risk_analyses")
-}
-
-model DreamCompany {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName    String
-  targetRole     String
-  readinessScore Int      @default(0)
-  estimatedDays  Int      @default(0)
-  status         String   @default("TARGETING") // TARGETING, INTERVIEWING, OFFERED, ARCHIVED
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([userId])
-  @@map("dream_companies")
-}
-
-model CompanyReadiness {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName    String
-  readinessScore Int      @default(0)
-  requiredSkills Json
-  missingSkills  Json
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([userId])
-  @@map("company_readiness")
-}
-
-model CompanyRoadmap {
-  id            String   @id @default(uuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName   String
-  pathName      String
-  estimatedDays Int      @default(0)
-  milestones    Json
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([userId])
-  @@map("company_roadmaps")
-}
-
-model CompanyGapAnalysis {
-  id              String   @id @default(uuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName     String
-  missingSkills   Json
-  missingProjects Json
-  missingPrep     Json
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([userId])
-  @@map("company_gap_analyses")
-}
-
-model CompanyBlueprint {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  companyName String
-  actions     Json
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([userId])
-  @@map("company_blueprints")
-}
-
-model UserBadge {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  badgeName   String
-  description String
-  icon        String?
-  unlockedAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-
-  @@index([userId])
-  @@map("user_badges")
-}
-
-model UserXP {
-  id         String   @id @default(uuid())
-  userId     String   @unique
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  totalXp    Int      @default(0)
-  level      Int      @default(1)
-  levelTitle String   @default("Beginner")
-  updatedAt  DateTime @updatedAt
-
-  @@map("user_xp")
-}
-
-model Streak {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  currentStreak Int      @default(1)
-  longestStreak Int      @default(1)
-  lastActiveDate DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@map("streaks")
-}
-
-model Challenge {
-  id          String              @id @default(uuid())
-  title       String
-  description String
-  category    String
-  xpReward    Int
-  badgeReward String?
-  progress    ChallengeProgress[]
-  createdAt   DateTime            @default(now())
-
-  @@map("challenges")
-}
-
-model ChallengeProgress {
-  id          String    @id @default(uuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  challengeId String
-  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  
-  progress    Int       @default(0)
-  completed   Boolean   @default(false)
-  completedAt DateTime?
-  updatedAt   DateTime  @updatedAt
-
-  @@index([userId])
-  @@index([challengeId])
-  @@map("challenge_progress")
-}
-
-model LeaderboardScore {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  category  String   // Overall, Frontend, AI, Cloud, Full Stack
-  score     Int      @default(0)
-  rank      Int      @default(0)
-  updatedAt DateTime @updatedAt
-
-  @@index([userId])
-  @@map("leaderboard_scores")
-}
-
-model CareerMission {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  missionName  String
-  targetDomain String
-  progress     Int      @default(0)
-  subGoals     Json     // Array of sub-goals
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@map("career_missions")
-}
-
-model CareerReputation {
-  id              String   @id @default(uuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  reputationScore Int      @default(100)
-  tier            String   @default("Bronze")
-  updatedAt       DateTime @updatedAt
-
-  @@map("career_reputations")
-}
-
-model CareerAgentProfile {
-  id                String   @id @default(uuid())
-  userId            String   @unique
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  agentName         String   @default("Pilot AI")
-  personality       String   @default("Proactive Mentor")
-  careerHealthScore Int      @default(85)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@map("career_agent_profiles")
-}
-
-model CareerMemory {
-  id              String   @id @default(uuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  preferredDomain String   @default("Software Engineering")
-  dreamCompanies  Json
-  keyStrengths    Json
-  bottlenecks     Json
-  updatedAt       DateTime @updatedAt
-
-  @@map("career_memories")
-}
-
-model AgentInsight {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  insightType String   // RISK, OPPORTUNITY, AUTONOMOUS_UPDATE
-  title       String
-  description String   @db.Text
-  impact      String
-  createdAt   DateTime @default(now())
-
-  @@index([userId])
-  @@map("agent_insights")
-}
-
-model AgentTask {
-  id         String    @id @default(uuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  taskName   String
-  category   String
-  impactGain Float     @default(1.5)
-  status     String    @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
-  dueDate    DateTime?
-  createdAt  DateTime  @default(now())
-
-  @@index([userId])
-  @@map("agent_tasks")
-}
-
-model CareerHealth {
-  id              String   @id @default(uuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  healthScore     Int      @default(85)
-  consistency     Int      @default(80)
-  prepScore       Int      @default(85)
-  skillGrowth     Int      @default(90)
-  projectActivity Int      @default(80)
-  updatedAt       DateTime @updatedAt
-
-  @@map("career_healths")
-}
-
-model CareerGoal {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  goalType     String   // SHORT_TERM, MID_TERM, LONG_TERM
-  title        String
-  targetScore  Int      @default(90)
-  currentScore Int      @default(60)
-  timelineDays Int      @default(90)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@map("career_goals")
-}
-
-model AiTokenLog {
-  id               String   @id @default(uuid())
-  userId           String?
-  user             User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  moduleName       String   // Resume, Predictor, Agent, Company, Gamification
-  modelName        String   // llama-3.3-70b-versatile, llama-3.1-8b-instant
-  promptTokens     Int      @default(0)
-  completionTokens Int      @default(0)
-  totalTokens      Int      @default(0)
-  createdAt        DateTime @default(now())
-
-  @@index([userId])
-  @@map("ai_token_logs")
 }

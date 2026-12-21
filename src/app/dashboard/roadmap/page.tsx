@@ -8,7 +8,11 @@ import { getCareerRecommendations } from "@/lib/services/careerIntelligence";
 import { getUserRoadmaps } from "@/lib/services/roadmap";
 import RoadmapDashboardClient from "./RoadmapDashboardClient";
 
-export default async function RoadmapPage() {
+interface PageProps {
+  searchParams: Promise<{ goal?: string; career?: string }>;
+}
+
+export default async function RoadmapPage({ searchParams }: PageProps) {
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -16,6 +20,8 @@ export default async function RoadmapPage() {
   }
 
   const userId = session.user.id;
+  const params = await searchParams;
+  const initialTargetGoal = params?.goal || params?.career || "";
   
   // Parallel fetch configuration
   const resumes = await getUserResumes(userId);
@@ -34,6 +40,7 @@ export default async function RoadmapPage() {
       initialActiveResume={activeResume || null}
       initialCareerDomains={careerDomains}
       initialRoadmaps={roadmaps}
+      initialTargetGoal={initialTargetGoal}
     />
   );
 }

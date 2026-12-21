@@ -26,23 +26,25 @@ interface RoadmapDashboardClientProps {
   initialActiveResume: any | null;
   initialCareerDomains: any[];
   initialRoadmaps: any[];
+  initialTargetGoal?: string;
 }
 
 export default function RoadmapDashboardClient({
   initialResumes,
   initialActiveResume,
   initialCareerDomains,
-  initialRoadmaps
+  initialRoadmaps,
+  initialTargetGoal = ""
 }: RoadmapDashboardClientProps) {
   const router = useRouter();
   
   // List of generated roadmaps in state
   const [roadmaps, setRoadmaps] = useState<any[]>(initialRoadmaps);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreating, setIsCreating] = useState(Boolean(initialTargetGoal));
   const [activeResumeId] = useState(initialActiveResume?.id || "");
 
   // Goal & path configuration states
-  const [targetGoal, setTargetGoal] = useState("");
+  const [targetGoal, setTargetGoal] = useState(initialTargetGoal);
   const [customGoal, setCustomGoal] = useState("");
   const [step, setStep] = useState<"goal" | "paths">("goal");
   const [detectedPaths, setDetectedPaths] = useState<any[]>([]);

@@ -59,6 +59,7 @@ export function DashboardSidebar({
       group: "Career Intelligence",
       items: [
         { name: "Command Center", href: "/dashboard", icon: Target },
+        { name: "Career Recommendations", href: "/career-recommendations", icon: Compass },
         { name: "Pilot AI Agent", href: "/dashboard/agent", icon: Bot },
         { name: "AI Growth Center", href: "/dashboard/growth", icon: Sparkles },
         { name: "Placement Predictor", href: "/dashboard/predictor", icon: Compass },

@@ -108,13 +108,15 @@ interface InterviewClientProps {
   initialActiveResume: any | null;
   initialCareerDomains: any[];
   initialSessions: any[];
+  initialTargetRole?: string;
 }
 
 export default function InterviewClient({
   initialResumes,
   initialActiveResume,
   initialCareerDomains,
-  initialSessions
+  initialSessions,
+  initialTargetRole = ""
 }: InterviewClientProps) {
   const [sessions, setSessions] = useState<any[]>(initialSessions);
   const [activeSession, setActiveSession] = useState<any | null>(null);
@@ -125,13 +127,14 @@ export default function InterviewClient({
   const [phase, setPhase] = useState<"setup" | "active" | "final">("setup");
   const [activeResumeId] = useState(initialActiveResume?.id || (initialResumes[0]?.id || ""));
   const [targetRole, setTargetRole] = useState(
-    initialCareerDomains[0]?.domain || "Full Stack Developer"
+    initialTargetRole || initialCareerDomains[0]?.domain || "Full Stack Developer"
   );
   const [interviewType, setInterviewType] = useState("Technical");
   const [interviewMode, setInterviewMode] = useState<"Text" | "Voice">("Text");
   const [selectedLanguage, setSelectedLanguage] = useState("English");
 
   const roleOptions = [
+    ...(targetRole ? [{ value: targetRole, label: targetRole }] : []),
     ...initialCareerDomains.map((c) => ({ value: c.domain, label: c.domain })),
     { value: "Frontend Developer", label: "Frontend Developer" },
     { value: "Backend Developer", label: "Backend Developer" },

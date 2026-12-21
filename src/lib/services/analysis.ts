@@ -2,6 +2,7 @@ import { db } from "@/db/client";
 import { AnalysisStatus } from "@prisma/client";
 import { generateContent, safeJsonParse } from "@/lib/ai/groq";
 import { generateCareerIntelligence } from "@/lib/services/careerIntelligence";
+import { CareerRecommendationService } from "@/lib/services/careerRecommendation.service";
 
 /**
  * Retrieves the analysis record associated with a specific resume.
@@ -158,8 +159,15 @@ JSON Response Schema (Strictly follow this structure. Output valid raw JSON only
       suggestions: validateArray(parsedResult.suggestions, "suggestions"),
     };
 
-    // 6.5. Generate Career Intelligence (Domain recommendations and job readiness)
+    // 6.5. Generate Career Intelligence (Legacy Domain recommendations)
     await generateCareerIntelligence(userId, resumeId, resume.resumeText);
+
+    // 6.6. Generate Top 5 AI Career Recommendations
+    try {
+      await CareerRecommendationService.generateRecommendations(userId, resumeId);
+    } catch (careerRecError) {
+      console.error("[CareerRecommendationService Error] Non-blocking recommendation generation failure:", careerRecError);
+    }
 
     // 7. Update database record to COMPLETED with values
     return await db.resumeAnalysis.update({

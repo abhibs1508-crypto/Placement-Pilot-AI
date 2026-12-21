@@ -7,6 +7,7 @@ import { getDashboardData } from "@/lib/services/dashboard";
 import { CommandCenterHero } from "@/components/dashboard/CommandCenterHero";
 import { AiAgentPanel } from "@/components/dashboard/AiAgentPanel";
 import { CareerHealthGrid } from "@/components/dashboard/CareerHealthGrid";
+import { RecommendedCareersSection } from "@/components/dashboard/RecommendedCareersSection";
 import { DreamCompanyCommand } from "@/components/dashboard/DreamCompanyCommand";
 import { RoadmapTreePreview } from "@/components/dashboard/RoadmapTreePreview";
 import { PlacementForecastSection } from "@/components/dashboard/PlacementForecastSection";
@@ -39,7 +40,10 @@ export default async function DashboardPage() {
       {/* SECTION 3: CAREER HEALTH BENTO GRID */}
       <CareerHealthGrid />
 
-      {/* SECTION 4: DREAM COMPANY COMMAND CENTER */}
+      {/* SECTION 4: AI CAREER RECOMMENDATIONS */}
+      <RecommendedCareersSection />
+
+      {/* SECTION 5: DREAM COMPANY COMMAND CENTER */}
       <DreamCompanyCommand />
 
       {/* SECTION 5: SKILL TREE ROADMAP PREVIEW */}

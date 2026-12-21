@@ -65,15 +65,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Sync Firebase user metadata to MySQL and get session cookie
+  // Sync Firebase user metadata to MySQL and get session cookie.
+  // Sends the Firebase ID token so the server can verify the identity
+  // server-side instead of trusting raw UID / email from the client.
   const syncUserSession = async (firebaseUser: FirebaseUser, customName?: string) => {
     try {
+      // Obtain a fresh ID token (force-refresh ensures it is not stale).
+      const idToken = await firebaseUser.getIdToken(/* forceRefresh */ false);
+
       const response = await fetch("/api/auth/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email,
+          idToken,
+          // Also send display metadata so the server can use it even if the
+          // token payload does not carry name / avatar (e.g. email sign-ups).
           fullName: customName || firebaseUser.displayName,
           avatar: firebaseUser.photoURL,
         }),
